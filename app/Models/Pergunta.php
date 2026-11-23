@@ -131,6 +131,13 @@ class Pergunta extends Model
             $copia->saveQuietly();
             $copia->registarVersao("Criada a partir de «{$this->pergunta}» (versão {$copia->origem_versao})");
 
+            foreach ($this->respostasPorTipo as $resposta) {
+                $copia->respostasPorTipo()->create([
+                    'tipo_pessoa_id' => $resposta->tipo_pessoa_id,
+                    'resposta' => $resposta->resposta,
+                ]);
+            }
+
             foreach ($this->temas()->where('temas.servico_id', $servico->id)->get() as $tema) {
                 $tema->perguntas()->detach($this);
                 $tema->perguntas()->attach($copia, ['ordem' => $tema->pivot->ordem]);
@@ -226,6 +233,16 @@ class Pergunta extends Model
     }
 
     /**
+     * Respostas específicas para cada tipo de pessoa.
+     *
+     * @return HasMany<RespostaPorTipo, $this>
+     */
+    public function respostasPorTipo(): HasMany
+    {
+        return $this->hasMany(RespostaPorTipo::class);
+    }
+
+    /**
      * Ao guardar a resposta (HTML), guarda também uma cópia em texto simples para a pesquisa.
      */
     protected function resposta(): Attribute
@@ -248,10 +265,29 @@ class Pergunta extends Model
 
     /**
      * Resposta pronta a mostrar no site, sem HTML perigoso (scripts, atributos de eventos...).
+     * Sem tipo escolhido, ou sem resposta para o tipo escolhido, usa a resposta geral
+     * (a resposta de visitante).
      */
-    public function respostaSegura(): string
+    public function respostaSegura(?TipoPessoa $tipo = null): string
     {
-        return Str::sanitizeHtml($this->resposta);
+        return Str::sanitizeHtml($this->respostaPara($tipo)->resposta);
+    }
+
+    /**
+     * Texto simples da resposta que está a ser mostrada (descrições e pesquisa).
+     */
+    public function respostaTexto(?TipoPessoa $tipo = null): string
+    {
+        return (string) $this->respostaPara($tipo)->resposta_texto;
+    }
+
+    private function respostaPara(?TipoPessoa $tipo): self|RespostaPorTipo
+    {
+        if ($tipo === null) {
+            return $this;
+        }
+
+        return $this->respostasPorTipo->firstWhere('tipo_pessoa_id', $tipo->id) ?? $this;
     }
 
     /**
@@ -341,7 +377,8 @@ class Pergunta extends Model
 
             $query->where(fn (Builder $q) => $q
                 ->where($q->qualifyColumn('pergunta'), 'like', $padrao)
-                ->orWhere($q->qualifyColumn('resposta_texto'), 'like', $padrao));
+                ->orWhere($q->qualifyColumn('resposta_texto'), 'like', $padrao)
+                ->orWhereHas('respostasPorTipo', fn (Builder $r) => $r->where('resposta_texto', 'like', $padrao)));
         }
     }
 

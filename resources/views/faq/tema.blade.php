@@ -1,7 +1,7 @@
 <x-layout :titulo="$tema->nome.' — '.$categoria->nome" :descricao="$tema->descricao ?: 'Perguntas frequentes sobre '.$tema->nome.'.'">
     <x-slot:head>
         @if ($perguntas->isNotEmpty())
-            <x-faq-json-ld :perguntas="$perguntas" />
+            <x-faq-json-ld :perguntas="$perguntas" :tipo="$tipoPessoa" />
         @endif
     </x-slot:head>
 
@@ -28,7 +28,7 @@
                     <summary>{{ $pergunta->pergunta }}</summary>
                     <div class="acordeao-corpo">
                         <div class="resposta">
-                            {!! $pergunta->respostaSegura() !!}
+                            {!! $pergunta->respostaSegura($tipoPessoa) !!}
                         </div>
                         <p class="ligacao-pergunta">
                             <a href="{{ route('faq.pergunta', [$servico->slug, $categoria->slug, $tema->slug, $pergunta->slug]) }}">

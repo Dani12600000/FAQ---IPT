@@ -7,6 +7,7 @@ use App\Http\Resources\ServicoResource;
 use App\Models\Servico;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\PathParameter;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -33,9 +34,13 @@ class ServicoController extends Controller
      * Árvore completa: categorias → temas → perguntas, só com o que está
      * ativo/publicado e pela ordem definida em cada ligação (campo `ordem`).
      *
+     * Com `tipo_pessoa`, cada pergunta usa a resposta desse tipo; sem resposta
+     * própria, ou sem o parâmetro, usa a resposta geral (a de visitante).
+     *
      * @throws ModelNotFoundException se o serviço não existir ou estiver inativo.
      */
     #[PathParameter('servico', description: 'Slug do serviço.', example: 'biblioteca')]
+    #[QueryParameter('tipo_pessoa', description: 'Slug de um tipo de pessoa ativo. Sem resposta para ele, usa a resposta geral.', type: 'string', example: 'aluno')]
     public function show(string $servico): ServicoResource
     {
         $servico = Servico::ativos()
@@ -44,7 +49,7 @@ class ServicoController extends Controller
                 ->ativas()
                 ->with(['temas' => fn (BelongsToMany $temas) => $temas
                     ->ativos()
-                    ->with(['perguntas' => fn (BelongsToMany $perguntas) => $perguntas->publicadas()->with('ultimaVersao')]),
+                    ->with(['perguntas' => fn (BelongsToMany $perguntas) => $perguntas->publicadas()->with(['ultimaVersao', 'respostasPorTipo.tipo'])]),
                 ]),
             ])
             ->firstOrFail();

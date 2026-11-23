@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Pergunta;
+use App\Models\RespostaPorTipo;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -20,11 +21,26 @@ class PerguntaResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // O tipo vem do mapa já carregado, para não fazer uma consulta por pergunta.
+        // Sem tipo indicado (ou sem resposta para ele), fica a resposta geral, que é
+        // a usada por quem não escolhe nada: o visitante.
+        $slug = $request->query('tipo_pessoa');
+        $tipo = filled($slug) && $this->relationLoaded('respostasPorTipo')
+            ? $this->respostasPorTipo->first(fn (RespostaPorTipo $resposta): bool => $resposta->tipo->slug === $slug)?->tipo
+            : null;
+
         return [
             'slug' => $this->slug,
             'pergunta' => $this->pergunta,
-            'resposta' => $this->respostaSegura(),
-            'resposta_texto' => $this->resposta_texto,
+            'resposta' => $this->respostaSegura($tipo),
+            'resposta_texto' => $this->respostaTexto($tipo),
+            // Respostas específicas, indexadas pelo slug do tipo de pessoa.
+            'respostas_por_tipo' => $this->whenLoaded('respostasPorTipo', fn () => $this->respostasPorTipo
+                ->mapWithKeys(fn (RespostaPorTipo $resposta): array => [$resposta->tipo->slug => [
+                    'resposta' => $resposta->respostaSegura(),
+                    'resposta_texto' => $resposta->resposta_texto,
+                ]])
+                ->all()),
             'url' => route('faq.canonica', $this->slug),
             // Data da última alteração do texto da pergunta ou da resposta (ISO 8601).
             'atualizado_em' => $this->ultimaVersao?->created_at->toIso8601String(),

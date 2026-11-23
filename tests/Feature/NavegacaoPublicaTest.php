@@ -6,6 +6,7 @@ use App\Models\Categoria;
 use App\Models\Pergunta;
 use App\Models\Servico;
 use App\Models\Tema;
+use App\Models\TipoPessoa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -158,6 +159,37 @@ class NavegacaoPublicaTest extends TestCase
             ->assertSee('<strong>seguro</strong>', false)
             ->assertDontSee('<script>alert(2)', false)
             ->assertDontSee('onclick', false);
+    }
+
+    public function test_a_resposta_muda_conforme_o_tipo_de_pessoa_escolhido(): void
+    {
+        $estudante = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
+        $docente = TipoPessoa::create(['nome' => 'Docente', 'slug' => 'docente']);
+
+        $this->pergunta->respostasPorTipo()->create([
+            'tipo_pessoa_id' => $estudante->id,
+            'resposta' => '<p>Resposta para estudantes.</p>',
+        ]);
+
+        // Sem escolha, "Visitante" vem selecionado e aparece a resposta geral.
+        $this->get('/p/como-me-candidato')
+            ->assertOk()
+            ->assertSee('Resposta de exemplo.')
+            ->assertSee('<option value="" selected>Visitante</option>', false);
+
+        $this->post('/tipo-pessoa', ['tipo_pessoa' => $estudante->id])->assertRedirect();
+        $this->get('/p/como-me-candidato')->assertOk()->assertSee('Resposta para estudantes.')->assertDontSee('Resposta de exemplo.');
+        $this->get('/acao-social/bolsas/candidatura')->assertOk()->assertSee('Resposta para estudantes.');
+
+        // Um tipo sem resposta própria cai na resposta geral (de visitante).
+        $this->post('/tipo-pessoa', ['tipo_pessoa' => $docente->id]);
+        $this->get('/p/como-me-candidato')->assertOk()->assertSee('Resposta de exemplo.');
+
+        // Limpar a escolha volta a visitante.
+        $this->post('/tipo-pessoa', ['tipo_pessoa' => '']);
+        $this->get('/p/como-me-candidato')->assertOk()->assertSee('Resposta de exemplo.');
+
+        $this->post('/tipo-pessoa', ['tipo_pessoa' => 999])->assertSessionHasErrors('tipo_pessoa');
     }
 
     public function test_paginas_de_tema_e_pergunta_tem_json_ld_faqpage(): void

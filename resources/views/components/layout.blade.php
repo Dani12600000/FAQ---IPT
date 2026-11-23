@@ -36,7 +36,26 @@
                     <span class="marca-instituicao">Instituto Politécnico de Tomar</span>
                 </span>
             </a>
-            <a class="cabecalho-pesquisa" href="{{ route('faq.pesquisa') }}">Pesquisar</a>
+            <div class="cabecalho-acoes">
+                <form class="tipo-pessoa" method="POST" action="{{ route('faq.tipo-pessoa') }}">
+                    @csrf
+                    <svg class="tipo-pessoa-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="12" cy="8" r="3.5"></circle>
+                        <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
+                    </svg>
+                    <label class="so-leitor" for="tipo-pessoa">Ver respostas para</label>
+                    <span class="tipo-pessoa-campo">
+                        <select id="tipo-pessoa" name="tipo_pessoa" onchange="this.form.submit()">
+                            <option value="" @selected($tipoPessoa === null)>Visitante</option>
+                            @foreach ($tiposPessoa as $tipo)
+                                <option value="{{ $tipo->id }}" @selected($tipoPessoa?->is($tipo))>{{ $tipo->nome }}</option>
+                            @endforeach
+                        </select>
+                    </span>
+                    <noscript><button type="submit">Aplicar</button></noscript>
+                </form>
+                <a class="cabecalho-pesquisa" href="{{ route('faq.pesquisa') }}">Pesquisar</a>
+            </div>
         </div>
     </header>
 

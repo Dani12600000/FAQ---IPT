@@ -233,6 +233,86 @@ main:focus {
     border-color: #fff;
 }
 
+/* Escolha do tipo de pessoa a quem as respostas se destinam. */
+
+.cabecalho-acoes {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.tipo-pessoa {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.35);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+    transition: background var(--transicao), border-color var(--transicao);
+}
+
+.tipo-pessoa:hover,
+.tipo-pessoa:focus-within {
+    background: rgb(255 255 255 / 0.18);
+    border-color: rgb(255 255 255 / 0.7);
+}
+
+.tipo-pessoa-icone {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
+    opacity: 0.85;
+}
+
+.tipo-pessoa-campo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Seta desenhada com CSS, para o select manter o aspeto de etiqueta. */
+.tipo-pessoa-campo::after {
+    content: "";
+    position: absolute;
+    right: 0.2rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-2px) rotate(45deg);
+    pointer-events: none;
+}
+
+.tipo-pessoa select {
+    min-width: 6rem;
+    max-width: 9rem;
+    padding: 0.1rem 1.1rem 0.1rem 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    appearance: none;
+}
+
+.tipo-pessoa select option {
+    color: var(--cor-texto);
+}
+
+.tipo-pessoa noscript button {
+    padding: 0.15rem 0.5rem;
+    border: 1px solid rgb(255 255 255 / 0.5);
+    border-radius: 999px;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
 /* Faixa de topo de cada página: caminho, título e introdução. */
 
 .topo {
@@ -908,6 +988,14 @@ main:focus {
 
     .cabecalho-pesquisa {
         padding: 0.45rem 0.7rem;
+    }
+
+    .tipo-pessoa {
+        padding-left: 0.55rem;
+    }
+
+    .tipo-pessoa select {
+        min-width: 5.5rem;
     }
 
     .corpo {

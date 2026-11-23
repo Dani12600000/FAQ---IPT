@@ -26,7 +26,7 @@
                             <li>
                                 <a class="resultado" href="{{ route('faq.canonica', $pergunta->slug) }}">
                                     <span class="resultado-titulo">{{ $pergunta->pergunta }}</span>
-                                    <span class="resultado-texto">{{ Str::limit($pergunta->resposta_texto, 160) }}</span>
+                                    <span class="resultado-texto">{{ Str::limit($pergunta->respostaTexto($tipoPessoa), 160) }}</span>
                                 </a>
                             </li>
                         @endforeach

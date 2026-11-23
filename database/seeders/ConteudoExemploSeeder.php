@@ -6,6 +6,7 @@ use App\Models\Categoria;
 use App\Models\Pergunta;
 use App\Models\Servico;
 use App\Models\Tema;
+use App\Models\TipoPessoa;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -21,6 +22,17 @@ use Illuminate\Support\Collection;
  */
 class ConteudoExemploSeeder extends Seeder
 {
+    /**
+     * Tipos de pessoas disponíveis no seletor do site.
+     *
+     * @var array<string, array{nome: string, ordem: int}>
+     */
+    private const TIPOS_PESSOA = [
+        'aluno' => ['nome' => 'Aluno', 'ordem' => 1],
+        'docente' => ['nome' => 'Docente', 'ordem' => 2],
+        'funcionario' => ['nome' => 'Funcionário', 'ordem' => 3],
+    ];
+
     /**
      * Serviços, pela ordem da página inicial, com as suas categorias por ordem.
      *
@@ -258,6 +270,11 @@ class ConteudoExemploSeeder extends Seeder
             ['nome' => $dados['nome'], 'descricao' => $dados['descricao'], 'ordem' => ++$ordem, 'ativo' => true],
         ));
 
+        $tipos = collect(self::TIPOS_PESSOA)->map(fn (array $dados, string $slug) => TipoPessoa::updateOrCreate(
+            ['slug' => $slug],
+            ['nome' => $dados['nome'], 'ordem' => $dados['ordem'], 'ativo' => true],
+        ));
+
         $responsaveis = $this->responsaveis();
         $servicoDe = fn (string $tipo, string $slug): ?int => $servicos->get($responsaveis[$tipo][$slug] ?? '')?->id;
 
@@ -270,6 +287,14 @@ class ConteudoExemploSeeder extends Seeder
                 'publicada' => $dados['publicada'] ?? true,
             ],
         ));
+
+        // Exemplo de uma pergunta com respostas diferentes conforme o tipo de pessoa.
+        foreach (self::TIPOS_PESSOA as $slug => $dados) {
+            $perguntas->get('quantos-livros-posso-requisitar')->respostasPorTipo()->updateOrCreate(
+                ['tipo_pessoa_id' => $tipos->get($slug)->id],
+                ['resposta' => "<p><strong>Resposta de exemplo para {$dados['nome']}:</strong> aqui ficará o número de obras e o prazo aplicáveis a este tipo de utilizador.</p>"],
+            );
+        }
 
         $temas = collect(self::TEMAS)->map(function (array $dados, string $slug) use ($perguntas, $servicoDe) {
             $tema = Tema::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('temas', $slug), 'nome' => $dados['nome'], 'ativo' => true]);

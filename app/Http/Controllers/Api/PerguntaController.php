@@ -7,6 +7,7 @@ use App\Http\Resources\PerguntaResource;
 use App\Models\Pergunta;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\PathParameter;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 #[Group('Perguntas', weight: 2)]
@@ -18,11 +19,19 @@ class PerguntaController extends Controller
      * A pergunta, a resposta (em HTML e em texto simples) e todos os caminhos
      * (serviço → categoria → tema) onde aparece no site.
      *
+     * Com `tipo_pessoa`, a resposta é a desse tipo. Sem ele, ou quando o tipo não
+     * tem resposta própria, é devolvida a resposta geral (a de visitante).
+     * O mapa `respostas_por_tipo` inclui sempre todas as respostas disponíveis.
+     *
      * @throws ModelNotFoundException se a pergunta não existir ou não estiver publicada.
      */
     #[PathParameter('pergunta', description: 'Slug da pergunta.', example: 'como-renovo-um-emprestimo')]
+    #[QueryParameter('tipo_pessoa', description: 'Slug de um tipo de pessoa ativo. Sem resposta para ele, usa a resposta geral.', type: 'string', example: 'aluno')]
     public function show(string $pergunta): PerguntaResource
     {
-        return new PerguntaResource(Pergunta::publicadas()->where('slug', $pergunta)->firstOrFail());
+        return new PerguntaResource(Pergunta::publicadas()
+            ->where('slug', $pergunta)
+            ->with('respostasPorTipo.tipo')
+            ->firstOrFail());
     }
 }

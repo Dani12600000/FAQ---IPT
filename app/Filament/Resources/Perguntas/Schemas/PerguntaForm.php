@@ -6,9 +6,11 @@ use App\Filament\Forms\CamposComSlug;
 use App\Filament\Forms\CampoServicoResponsavel;
 use App\Models\Pergunta;
 use App\Models\Tema;
+use App\Models\TipoPessoa;
 use App\Services\PerguntasSemelhantes;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Toggle;
@@ -52,6 +54,34 @@ class PerguntaForm
                     ])
                     ->hidden($usaExistente)
                     ->columnSpanFull(),
+                Repeater::make('respostasPorTipo')
+                    ->label('Respostas por tipo de pessoa')
+                    ->helperText('Sem respostas específicas, a resposta geral acima é usada para todos.')
+                    ->relationship()
+                    ->schema([
+                        Select::make('tipo_pessoa_id')
+                            ->label('Tipo de pessoa')
+                            ->options(fn (): Collection => TipoPessoa::ativas()->orderBy('ordem')->orderBy('nome')->pluck('nome', 'id'))
+                            ->required()
+                            ->distinct()
+                            ->searchable()
+                            ->preload(),
+                        RichEditor::make('resposta')
+                            ->label('Resposta')
+                            ->required()
+                            ->toolbarButtons([
+                                ['bold', 'italic', 'link'],
+                                ['h2', 'h3'],
+                                ['bulletList', 'orderedList'],
+                                ['undo', 'redo'],
+                            ])
+                            ->columnSpanFull(),
+                    ])
+                    ->defaultItems(0)
+                    ->addActionLabel('Adicionar tipo de pessoa')
+                    ->columns(2)
+                    ->columnSpanFull()
+                    ->hidden($usaExistente),
                 CampoServicoResponsavel::make()
                     ->hidden($usaExistente),
                 CampoServicoResponsavel::ligacoes('temas', 'nome', 'Aparece nos temas', 'os temas')

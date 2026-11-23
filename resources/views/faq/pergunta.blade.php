@@ -8,12 +8,12 @@
 
 <x-layout
     :titulo="$pergunta->pergunta"
-    :descricao="Str::limit($pergunta->resposta_texto, 155)"
+    :descricao="Str::limit($pergunta->respostaTexto($tipoPessoa), 155)"
     :canonico="route('faq.canonica', $pergunta->slug)"
 >
     <x-slot:head>
         <script src="{{ asset('js/avaliacao.js') }}" defer></script>
-        <x-faq-json-ld :perguntas="collect([$pergunta])" />
+        <x-faq-json-ld :perguntas="collect([$pergunta])" :tipo="$tipoPessoa" />
     </x-slot:head>
 
     <x-slot:topo>
@@ -38,7 +38,7 @@
         <div>
             <article class="pergunta" aria-labelledby="titulo-pergunta">
                 <div class="resposta">
-                    {!! $pergunta->respostaSegura() !!}
+                    {!! $pergunta->respostaSegura($tipoPessoa) !!}
                 </div>
 
                 @if ($pergunta->ultimaVersao)

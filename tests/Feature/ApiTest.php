@@ -7,6 +7,7 @@ use App\Models\Pergunta;
 use App\Models\Pesquisa;
 use App\Models\Servico;
 use App\Models\Tema;
+use App\Models\TipoPessoa;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -87,6 +88,40 @@ class ApiTest extends TestCase
 
         $this->getJson('/api/perguntas/rascunho')->assertNotFound();
         $this->getJson('/api/perguntas/nao-existe')->assertNotFound()->assertJsonStructure(['message']);
+    }
+
+    public function test_a_api_inclui_e_pesquisa_respostas_por_tipo_de_pessoa(): void
+    {
+        $tipo = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
+        Pergunta::firstWhere('slug', 'como-renovo')->respostasPorTipo()->create([
+            'tipo_pessoa_id' => $tipo->id,
+            'resposta' => '<p>Resposta só para estudantes.</p>',
+        ]);
+
+        // Sem tipo indicado, a API devolve a resposta geral (de visitante).
+        $this->getJson('/api/perguntas/como-renovo')
+            ->assertJsonPath('data.resposta', '<p><strong>Resposta</strong> de exemplo.</p>')
+            ->assertJsonPath('data.respostas_por_tipo.estudante.resposta', '<p>Resposta só para estudantes.</p>');
+
+        // Com o parâmetro, a resposta principal é a do tipo pedido, em HTML e em texto.
+        $this->getJson('/api/perguntas/como-renovo?tipo_pessoa=estudante')
+            ->assertJsonPath('data.resposta', '<p>Resposta só para estudantes.</p>')
+            ->assertJsonPath('data.resposta_texto', 'Resposta só para estudantes.');
+
+        // Um tipo sem resposta própria cai na resposta geral.
+        $this->getJson('/api/perguntas/como-renovo?tipo_pessoa=inexistente')
+            ->assertJsonPath('data.resposta', '<p><strong>Resposta</strong> de exemplo.</p>');
+
+        $this->getJson('/api/pesquisa?q=estudantes')
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.slug', 'como-renovo');
+
+        $this->getJson('/api/pesquisa?q=renovo&tipo_pessoa=estudante')
+            ->assertJsonPath('data.0.resposta', '<p>Resposta só para estudantes.</p>');
+
+        $this->getJson('/api/servicos/biblioteca?tipo_pessoa=estudante')
+            ->assertJsonPath('data.categorias.0.temas.0.perguntas.0.resposta', '<p>Resposta só para estudantes.</p>');
     }
 
     public function test_pesquisa_e_so_regista_quando_pedido(): void

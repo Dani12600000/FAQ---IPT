@@ -2,7 +2,7 @@
     Marcação schema.org FAQPage (https://schema.org/FAQPage) para os motores de pesquisa.
     JSON_HEX_TAG troca "<" e ">" por < e >, para nenhum texto poder fechar o <script>.
 --}}
-@props(['perguntas'])
+@props(['perguntas', 'tipo' => null])
 
 @php
     $faq = [
@@ -14,7 +14,7 @@
             'url' => route('faq.canonica', $pergunta->slug),
             'acceptedAnswer' => [
                 '@type' => 'Answer',
-                'text' => $pergunta->respostaSegura(),
+                'text' => $pergunta->respostaSegura($tipo),
             ],
         ])->values()->all(),
     ];

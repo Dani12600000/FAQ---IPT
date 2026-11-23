@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Filament\Resources\Perguntas\Pages\EditPergunta;
 use App\Filament\Resources\Perguntas\RelationManagers\VersoesRelationManager;
 use App\Models\Pergunta;
+use App\Models\Servico;
+use App\Models\TipoPessoa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -52,6 +54,26 @@ class VersoesPerguntaTest extends TestCase
         $this->assertSame('Resposta antiga.', $pergunta->resposta_texto);
         $this->assertSame([3, 2, 1], $pergunta->versoes()->pluck('numero')->all());
         $this->assertSame('Reposição da versão 1', $pergunta->versoes()->first()->nota);
+    }
+
+    public function test_a_versao_propria_copia_as_respostas_por_tipo(): void
+    {
+        $origem = $this->pergunta();
+        $origem->update(['publicada' => true]);
+        $tipo = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
+        $origem->respostasPorTipo()->create([
+            'tipo_pessoa_id' => $tipo->id,
+            'resposta' => '<p>Para estudantes.</p>',
+        ]);
+        $servico = Servico::create(['nome' => 'Biblioteca', 'slug' => 'biblioteca']);
+
+        $copia = $origem->derivarPara($servico);
+
+        $this->assertDatabaseHas('pergunta_tipo_pessoa', [
+            'pergunta_id' => $copia->id,
+            'tipo_pessoa_id' => $tipo->id,
+            'resposta' => '<p>Para estudantes.</p>',
+        ]);
     }
 
     public function test_o_historico_aparece_ao_editar_e_permite_repor(): void

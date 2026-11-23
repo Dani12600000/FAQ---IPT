@@ -23,6 +23,9 @@ class PesquisaController extends Controller
      * Com `servico`, só devolve perguntas que aparecem nesse serviço (num tema ativo
      * de uma categoria ativa do serviço).
      *
+     * Com `tipo_pessoa`, a resposta de cada resultado é a desse tipo; sem resposta
+     * própria, ou sem o parâmetro, é usada a resposta geral (a de visitante).
+     *
      * Só fica registada nas estatísticas com `registar=1`, para quem usar a API numa
      * pesquisa enquanto se escreve não gravar pedaços de palavras.
      *
@@ -30,6 +33,7 @@ class PesquisaController extends Controller
      */
     #[QueryParameter('q', description: 'Termo a pesquisar (mínimo 2 caracteres).', type: 'string', example: 'renovar empréstimo')]
     #[QueryParameter('servico', description: 'Slug de um serviço ativo: só devolve perguntas que aparecem nesse serviço.', type: 'string', example: 'biblioteca')]
+    #[QueryParameter('tipo_pessoa', description: 'Slug de um tipo de pessoa ativo. Sem resposta para ele, usa a resposta geral.', type: 'string', example: 'aluno')]
     #[QueryParameter('registar', description: 'Com `1`, grava a pesquisa nas estatísticas do backoffice.', type: 'boolean', default: false)]
     public function __invoke(Request $request, PesquisaFaq $pesquisa): AnonymousResourceCollection
     {

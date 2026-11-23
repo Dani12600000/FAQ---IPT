@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Categorias\Pages\EditCategoria;
 use App\Filament\Resources\Categorias\RelationManagers\TemasRelationManager;
+use App\Filament\Resources\Perguntas\Pages\EditPergunta;
 use App\Filament\Resources\Servicos\Pages\EditServico;
 use App\Filament\Resources\Servicos\RelationManagers\CategoriasRelationManager;
 use App\Filament\Resources\Temas\Pages\EditTema;
@@ -12,6 +13,7 @@ use App\Models\Categoria;
 use App\Models\Pergunta;
 use App\Models\Servico;
 use App\Models\Tema;
+use App\Models\TipoPessoa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -81,6 +83,31 @@ class BackofficeTest extends TestCase
         Livewire::test(PerguntasRelationManager::class, ['ownerRecord' => $tema, 'pageClass' => EditTema::class])
             ->assertOk()
             ->assertCanSeeTableRecords([$pergunta]);
+    }
+
+    public function test_o_backoffice_gere_tipos_de_pessoa_e_respostas_por_tipo(): void
+    {
+        [, , , $pergunta] = $this->conteudoLigado();
+        $tipo = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->get('/admin/tipo-pessoas')->assertOk();
+        $this->get('/admin/tipo-pessoas/create')->assertOk();
+
+        Livewire::test(EditPergunta::class, ['record' => $pergunta->getRouteKey()])
+            ->fillForm([
+                'respostasPorTipo' => [
+                    ['tipo_pessoa_id' => $tipo->id, 'resposta' => '<p>Resposta para estudantes.</p>'],
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('pergunta_tipo_pessoa', [
+            'pergunta_id' => $pergunta->id,
+            'tipo_pessoa_id' => $tipo->id,
+            'resposta' => '<p>Resposta para estudantes.</p>',
+        ]);
     }
 
     public function test_o_editor_nao_gere_utilizadores(): void

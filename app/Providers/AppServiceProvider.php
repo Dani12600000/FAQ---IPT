@@ -2,12 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\TipoPessoa;
 use Dedoc\Scramble\Scramble;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Symfony\Component\HttpFoundation\IpUtils;
 
@@ -44,5 +47,17 @@ class AppServiceProvider extends ServiceProvider
         Schema::configureUsing(fn (Schema $schema) => $schema
             ->defaultDateDisplayFormat('d/m/Y')
             ->defaultDateTimeDisplayFormat('d/m/Y H:i'));
+
+        // Sem escolha, a resposta é a geral (a de visitante). Um tipo sem resposta
+        // própria também cai nessa resposta base.
+        View::composer(['faq.*', 'components.layout'], function (ViewContract $view): void {
+            $tipos = TipoPessoa::ativas()->orderBy('ordem')->orderBy('nome')->get();
+            $id = session('faq_tipo_pessoa');
+
+            $view->with([
+                'tiposPessoa' => $tipos,
+                'tipoPessoa' => $id ? $tipos->firstWhere('id', $id) : null,
+            ]);
+        });
     }
 }
