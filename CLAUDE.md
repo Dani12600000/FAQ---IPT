@@ -108,7 +108,7 @@ Rotas (o URL guarda o caminho por onde a pessoa chegou):
 GET /api/servicos
 GET /api/servicos/{servico}            árvore completa: categorias → temas → perguntas
 GET /api/perguntas/{pergunta}
-GET /api/pesquisa?q=
+GET /api/pesquisa?q=&servico=       filtro opcional pelo serviço onde a pergunta aparece
 ```
 
 - Usar API Resources do Laravel.

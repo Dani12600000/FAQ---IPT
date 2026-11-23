@@ -101,6 +101,74 @@ class ApiTest extends TestCase
         $this->assertDatabaseHas('pesquisas', ['termo' => 'renovo', 'resultados' => 1]);
     }
 
+    public function test_filtra_a_pesquisa_pelo_servico_onde_as_perguntas_aparecem(): void
+    {
+        $outroServico = Servico::create(['nome' => 'Ação Social', 'slug' => 'acao-social']);
+        $outraCategoria = Categoria::create(['nome' => 'Apoios', 'slug' => 'apoios']);
+        $outroTema = Tema::create(['nome' => 'Bolsas', 'slug' => 'bolsas']);
+        $outroServico->categorias()->attach($outraCategoria);
+        $outraCategoria->temas()->attach($outroTema);
+        $outroTema->perguntas()->attach([
+            Pergunta::firstWhere('slug', 'como-renovo')->id,
+            $this->pergunta('Como pedir um apoio?', 'como-pedir-apoio')->id,
+        ]);
+
+        $biblioteca = $this->getJson('/api/pesquisa?q=exemplo&servico=biblioteca')
+            ->assertOk()
+            ->assertJsonPath('total', 2);
+
+        $this->assertEqualsCanonicalizing(
+            ['como-renovo', 'quantos-livros'],
+            $biblioteca->json('data.*.slug'),
+        );
+
+        $acaoSocial = $this->getJson('/api/pesquisa?q=exemplo&servico=acao-social')
+            ->assertOk()
+            ->assertJsonPath('total', 2);
+
+        $this->assertEqualsCanonicalizing(
+            ['como-renovo', 'como-pedir-apoio'],
+            $acaoSocial->json('data.*.slug'),
+        );
+
+        $this->getJson('/api/pesquisa?q=exemplo')->assertOk()->assertJsonPath('total', 3);
+        $this->getJson('/api/pesquisa?q=exemplo&servico=')->assertOk()->assertJsonPath('total', 3);
+    }
+
+    public function test_filtro_de_servico_ignora_categoria_e_tema_inativos(): void
+    {
+        foreach ([$this->categoria, $this->tema] as $inativo) {
+            $inativo->update(['ativo' => false]);
+
+            $this->getJson('/api/pesquisa?q=renovo&servico=biblioteca')
+                ->assertOk()
+                ->assertJsonPath('total', 0)
+                ->assertJsonCount(0, 'data');
+
+            $inativo->update(['ativo' => true]);
+        }
+    }
+
+    public function test_devolve_404_para_filtro_de_servico_desconhecido_ou_inativo(): void
+    {
+        $this->servico->update(['ativo' => false]);
+
+        $this->getJson('/api/pesquisa?q=renovo&servico=biblioteca')
+            ->assertNotFound()
+            ->assertJsonStructure(['message']);
+
+        $this->getJson('/api/pesquisa?q=renovo&servico=nao-existe')
+            ->assertNotFound()
+            ->assertJsonStructure(['message']);
+    }
+
+    public function test_rejeita_filtro_de_servico_com_formato_invalido(): void
+    {
+        $this->getJson('/api/pesquisa?q=renovo&servico[]=biblioteca')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['servico' => 'O campo servico tem de ser texto.']);
+    }
+
     public function test_a_resposta_da_api_e_sanitizada(): void
     {
         Pergunta::where('slug', 'como-renovo')->first()->update(['resposta' => '<p onclick="x()">Ok</p><script>alert(1)</script>']);
@@ -238,6 +306,7 @@ class ApiTest extends TestCase
             array_keys($especificacao->json('paths')),
         );
         $especificacao->assertJsonPath('paths./pesquisa.get.parameters.0.name', 'q');
+        $especificacao->assertJsonPath('paths./pesquisa.get.parameters.1.name', 'servico');
     }
 
     private function pergunta(string $texto, string $slug, bool $publicada = true): Pergunta

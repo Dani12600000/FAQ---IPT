@@ -230,7 +230,7 @@ Pública, só de leitura, com o prefixo `/api`. Só devolve conteúdo ativo/publ
 | `GET /api/servicos` | serviços ativos, pela ordem da página inicial |
 | `GET /api/servicos/{servico}` | árvore completa do serviço: categorias → temas → perguntas, pela ordem de cada ligação |
 | `GET /api/perguntas/{pergunta}` | pergunta, resposta e todos os caminhos onde aparece |
-| `GET /api/pesquisa?q={termo}` | perguntas com todas as palavras do termo (mínimo 2 caracteres, máximo 20 resultados) |
+| `GET /api/pesquisa?q={termo}` | perguntas com todas as palavras do termo (mínimo 2 caracteres, máximo 20 resultados). Aceita `&servico={slug}` para limitar a pesquisa a um serviço |
 
 Os identificadores são os **slugs**. Um slug que não exista, ou que esteja inativo, dá 404 com `{"message": "..."}`.
 
@@ -274,6 +274,7 @@ Notas para quem integrar:
 
 - **`resposta`** é HTML já limpo (sem scripts nem atributos de eventos) e pode ser inserido diretamente. **`resposta_texto`** é a mesma resposta sem HTML.
 - Na árvore, cada categoria, tema e pergunta tem um campo **`ordem`**: a posição dentro do pai.
+- **Filtrar a pesquisa por serviço:** `GET /api/pesquisa?q=...&servico=biblioteca` só devolve perguntas que aparecem nesse serviço (num tema ativo de uma categoria ativa do serviço). Sem `servico`, ou com o valor vazio, a pesquisa é global. Um slug desconhecido ou de um serviço inativo dá 404.
 - **Registo de pesquisas:** `GET /api/pesquisa` **só regista** a pesquisa nas estatísticas com `&registar=1`. Num widget com pesquisa enquanto se escreve, deve enviar-se `registar=1` só quando a pessoa submete ou pára de escrever.
 - **CORS:** os sites que podem chamar a API a partir do browser configuram-se no `.env`, separados por vírgulas:
 

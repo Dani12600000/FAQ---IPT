@@ -316,6 +316,21 @@ class Pergunta extends Model
     }
 
     /**
+     * Perguntas que aparecem num serviço: num tema ativo, de uma categoria ativa do serviço.
+     */
+    #[Scope]
+    protected function noServico(Builder $query, Servico $servico): void
+    {
+        $query->whereHas('temas', fn (Builder $t) => $t
+            ->ativos()
+            ->whereHas('categorias', fn (Builder $c) => $c
+                ->ativas()
+                ->whereHas('servicos', fn (Builder $s) => $s
+                    ->ativos()
+                    ->whereKey($servico->id))));
+    }
+
+    /**
      * Perguntas que contêm todas as palavras do termo, na pergunta ou na resposta.
      */
     #[Scope]

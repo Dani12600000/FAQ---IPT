@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Pergunta;
 use App\Models\Pesquisa;
+use App\Models\Servico;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -39,11 +40,12 @@ class PesquisaFaq
 
     /**
      * Perguntas publicadas com todas as palavras do termo. As que têm as palavras
-     * na própria pergunta aparecem primeiro.
+     * na própria pergunta aparecem primeiro. Com um serviço, só entram as perguntas
+     * que aparecem nesse serviço.
      *
      * @return Collection<int, Pergunta>
      */
-    public function resultados(string $termo): Collection
+    public function resultados(string $termo, ?Servico $servico = null): Collection
     {
         if (! $this->podePesquisar($termo)) {
             return collect();
@@ -51,7 +53,13 @@ class PesquisaFaq
 
         $palavras = preg_split('/\s+/u', Str::ascii(mb_strtolower($termo)), -1, PREG_SPLIT_NO_EMPTY);
 
-        return Pergunta::publicadas()
+        $query = Pergunta::publicadas();
+
+        if ($servico !== null) {
+            $query->noServico($servico);
+        }
+
+        return $query
             ->pesquisa($termo)
             ->with('ultimaVersao')
             ->get()
