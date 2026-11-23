@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Tipo de pessoa a quem se destina uma resposta (estudante, docente, visitante...).
+ * Tipo de pessoa a quem se destina uma resposta (aluno, docente, funcionário...).
+ * "Visitante" não é um tipo: é a resposta geral da pergunta.
  */
 #[Fillable(['nome', 'slug', 'ordem', 'ativo'])]
 class TipoPessoa extends Model

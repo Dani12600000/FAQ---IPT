@@ -9,10 +9,10 @@ Prova de conceito feita em voluntariado com o CIS (Centro de Informática e Sist
 Cada resposta é escrita **uma vez** e aparece em todos os sítios onde faz falta.
 
 ```
-Serviço ──N:M── Categoria ──N:M── Tema ──N:M── Pergunta (+ 1 resposta)
+Serviço ──N:M── Categoria ──N:M── Tema ──N:M── Pergunta (1 resposta geral + N respostas por tipo de pessoa)
 ```
 
-A mesma pergunta pode estar em vários temas, o mesmo tema em várias categorias e a mesma categoria em vários serviços. A **ordem** de cada item é guardada na ligação, por isso a mesma pergunta pode ser a 1.ª num tema e a 5.ª noutro.
+A mesma pergunta pode estar em vários temas, o mesmo tema em várias categorias e a mesma categoria em vários serviços. A **ordem** de cada item é guardada na ligação, por isso a mesma pergunta pode ser a 1.ª num tema e a 5.ª noutro. A resposta geral serve todos; quando faz sentido, a pergunta pode ter ainda respostas específicas por tipo de pessoa (ver [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa)).
 
 ## Índice
 
@@ -21,13 +21,14 @@ A mesma pergunta pode estar em vários temas, o mesmo tema em várias categorias
 3. [Contas de teste](#contas-de-teste)
 4. [Onde está cada coisa](#onde-está-cada-coisa)
 5. [Base de dados](#base-de-dados)
-6. [Site público](#site-público)
-7. [Backoffice](#backoffice)
-8. [API JSON](#api-json)
-9. [Testes](#testes)
-10. [Pôr em produção](#pôr-em-produção)
-11. [Personalizar o aspeto](#personalizar-o-aspeto)
-12. [Decisões e limitações conhecidas](#decisões-e-limitações-conhecidas)
+6. [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa)
+7. [Site público](#site-público)
+8. [Backoffice](#backoffice)
+9. [API JSON](#api-json)
+10. [Testes](#testes)
+11. [Pôr em produção](#pôr-em-produção)
+12. [Personalizar o aspeto](#personalizar-o-aspeto)
+13. [Decisões e limitações conhecidas](#decisões-e-limitações-conhecidas)
 
 ## Tecnologias
 
@@ -102,13 +103,14 @@ Criadas pelo seeder **só fora de produção** (`APP_ENV` diferente de `producti
 | `biblioteca@ipt.test` | Editor da Biblioteca | `password` |
 | `internacional@ipt.test` | Editor do Internacional | `password` |
 
-O `php artisan db:seed` pode correr várias vezes: não duplica contas nem conteúdo.
+O `php artisan db:seed` pode correr várias vezes: não duplica contas nem conteúdo. Cria também os tipos de pessoa de exemplo (Aluno, Docente e Funcionário) e uma pergunta da Biblioteca com respostas diferentes para cada um.
 
 ## Onde está cada coisa
 
 ```
 app/
-  Models/                       Servico, Categoria, Tema, Pergunta, PerguntaVersao, Pesquisa, Avaliacao, User
+  Models/                       Servico, Categoria, Tema, Pergunta, PerguntaVersao, TipoPessoa,
+                                RespostaPorTipo, Pesquisa, Avaliacao, User
                                 + ServicoCategoria, CategoriaTema, TemaPergunta (tabelas de ligação)
     Concerns/TemServicoResponsavel.php   serviço responsável de categorias, temas e perguntas
   Http/Controllers/
@@ -151,6 +153,8 @@ tests/Feature/                  testes
 | `temas` | **servico_id** (responsável), nome, slug, descricao, ativo |
 | `perguntas` | **servico_id** (responsável), origem_id e origem_versao (versão própria), pergunta, slug, resposta (HTML), resposta_texto (sem HTML, para a pesquisa), publicada, rever_ate (data de revisão, opcional) |
 | `pergunta_versoes` | pergunta_id, numero, pergunta, resposta, nota, user_id (autor), created_at |
+| `tipo_pessoas` | nome, slug (único), **ordem** (posição no seletor), ativo |
+| `pergunta_tipo_pessoa` | pergunta_id, tipo_pessoa_id, resposta (HTML), resposta_texto (sem HTML, para a pesquisa); o par pergunta/tipo é único |
 | `servico_user` | servico_id, user_id (serviços de cada editor) |
 | `servico_categoria` | servico_id, categoria_id, **ordem** (chave primária no par) |
 | `categoria_tema` | categoria_id, tema_id, **ordem** |
@@ -163,10 +167,23 @@ Regras:
 
 - **A ordem está nas tabelas de ligação.** Nos modelos, as relações usam `->withPivot('ordem')->orderByPivot('ordem')`. Quando se liga um item sem indicar a ordem, ele vai para o fim da lista (ver os modelos `ServicoCategoria`, `CategoriaTema` e `TemaPergunta`).
 - **Ativo / publicada:** o que está desativado ou por publicar não aparece no site nem na API, mas não é apagado. Os filtros estão nos modelos: `Servico::ativos()`, `Categoria::ativas()`, `Tema::ativos()` e `Pergunta::publicadas()`.
-- **Apagar** um item apaga também as suas ligações e, no caso das perguntas, as avaliações.
-- **`resposta_texto`** é preenchida automaticamente pelo modelo `Pergunta` sempre que a resposta muda.
+- **Apagar** um item apaga também as suas ligações e, no caso das perguntas, as avaliações e as respostas por tipo; apagar um tipo apaga as respostas desse tipo.
+- **`resposta_texto`** é preenchida automaticamente pelo modelo `Pergunta` sempre que a resposta muda, e pelo modelo `RespostaPorTipo` nas respostas específicas.
+- **Respostas por tipo:** `pergunta_tipo_pessoa` guarda no máximo uma resposta por pergunta e tipo. A resposta geral continua em `perguntas.resposta` e nunca é apagada ao desativar um tipo.
 - **Serviço responsável (`servico_id`):** quem pode alterar o registo. Não decide onde ele aparece (isso são as ligações): uma pergunta da Biblioteca pode aparecer num tema da Ação Social. Se o serviço for apagado, o registo fica sem responsável e só os administradores o alteram.
 - **Versões:** o modelo `Pergunta` guarda uma cópia em `pergunta_versoes` ao criar e sempre que o texto da pergunta ou da resposta muda (mudar o slug, o responsável ou o estado de publicação não conta). Repor uma versão antiga cria uma versão nova com a nota "Reposição da versão N".
+
+## Respostas por tipo de pessoa
+
+Uma pergunta pode ter uma resposta diferente para cada tipo de pessoa (Aluno, Docente, Funcionário ou outros), além da resposta geral.
+
+- **Visitante não é um tipo.** A resposta geral da pergunta é a resposta de visitante. Aparece a quem não escolhe nada e serve de *fallback* quando o tipo escolhido não tem resposta própria. Por isso "Visitante" não existe na tabela `tipo_pessoas`.
+- **Os tipos gerem-se no backoffice**, em **Conteúdo → Tipos de pessoa** (`/admin/tipo-pessoas`): nome, slug, ordem no seletor e ativo/inativo. Um tipo inativo deixa de aparecer no seletor do site.
+- **Ao editar uma pergunta**, o bloco **"Respostas por tipo de pessoa"** permite adicionar uma resposta por tipo, com o mesmo editor de texto da resposta geral. Não é obrigatório ter nenhuma: sem respostas específicas, toda a gente vê a resposta geral.
+- **No site**, o cabeçalho tem o seletor **"Ver respostas para"**, com "Visitante" como primeira opção. A escolha fica guardada na sessão e aplica-se a todas as páginas (tema, pergunta, pesquisa e JSON-LD). A mudança submete automaticamente; sem JavaScript existe o botão "Aplicar".
+- **A pesquisa** encontra também palavras que só existem numa resposta específica, porque `resposta_texto` é preenchida nessas respostas.
+- **Uma versão própria** da pergunta para outro serviço copia as respostas por tipo.
+- **A API** aceita `?tipo_pessoa=<slug>`, devolve a resposta correspondente e inclui sempre o mapa `respostas_por_tipo` (ver [API JSON](#api-json)).
 
 ## Site público
 
@@ -188,7 +205,8 @@ O URL guarda o caminho por onde a pessoa chegou:
 - **"Atualizado em"** na página da pergunta (e `atualizado_em` na API) é a data da última versão do texto, por isso não muda ao alterar só o slug, a publicação ou a data de revisão.
 - **"Esta resposta foi útil?"** grava sim/não em `avaliacoes`, sem contas e sem cookies de rastreio. Há um limite de avaliações por minuto por IP (ver [Limites de pedidos](#limites-de-pedidos)).
 - **Pesquisa** na pergunta e na resposta (sem HTML). Os resultados aparecem enquanto se escreve. Cada pesquisa fica registada em `pesquisas` com o número de resultados, mas enquanto se escreve só é registada quando a pessoa pára 1,5 s (para não guardar "pro", "propi"…).
-- **schema.org FAQPage** (JSON-LD) nas páginas de tema e de pergunta.
+- **"Ver respostas para"** no cabeçalho: escolhe o tipo de pessoa e troca a resposta mostrada em todas as páginas. "Visitante" é a opção inicial; um tipo sem resposta própria mostra a resposta geral. Ver [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa).
+- **schema.org FAQPage** (JSON-LD) nas páginas de tema e de pergunta, com a resposta do tipo escolhido.
 - **`/sitemap.xml` e `/robots.txt`** são gerados pelo `SitemapController`: o mapa tem os serviços, categorias e temas ativos e as perguntas publicadas (estas só pelo URL canónico `/p/{pergunta}`). O endereço usado é o do pedido, por isso `APP_URL` não precisa de ser alterado para isto. Não deve existir um `public/robots.txt`, porque o servidor web serviria esse ficheiro em vez da rota.
 - **Sem JavaScript tudo funciona:** a pesquisa envia o formulário e o "foi útil?" recarrega a página.
 - **Acessibilidade:** ligação "Saltar para o conteúdo", foco visível, acordeão com `<details>` (funciona com teclado), número de resultados anunciado aos leitores de ecrã e contraste AA.
@@ -202,7 +220,9 @@ Em `/admin` (Filament).
 - **Serviços, Categorias, Temas e Perguntas:** criar, editar, ativar/desativar e publicar/despublicar (diretamente na lista).
 - **Ligações a partir da própria entidade:** na pergunta escolhem-se os temas, no tema as categorias e na categoria os serviços.
 - **Ordenar:** dentro de um serviço, categoria ou tema, na tabela do fundo da página de edição, botão **"Reordenar registos"**. Arrasta-se ou usam-se as setas do teclado. A lista de serviços também se reordena.
-- **Resposta** com editor de texto rico (negrito, itálico, ligações, títulos, listas).
+- **Tipos de pessoa** (em **Conteúdo → Tipos de pessoa**): criar, editar, desativar e ordenar os tipos usados no seletor do site.
+- **Resposta** com editor de texto rico (negrito, itálico, ligações, títulos, listas), na resposta geral e em cada resposta por tipo.
+- **Respostas por tipo de pessoa:** ao editar uma pergunta, "Adicionar tipo de pessoa" cria uma resposta específica; cada tipo só pode aparecer uma vez. Sem respostas específicas, a resposta geral serve todos. Ver [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa).
 - **Pré-visualizar** a pergunta tal como está escrita, mesmo antes de gravar, e **Ver no site** quando está publicada.
 - **Painel de Controlo:** pesquisas sem resultados, perguntas mais e menos úteis, perguntas sem tema e respostas a rever.
 - **Data de revisão:** ao editar uma pergunta, o campo opcional **"Rever até"** indica até quando a resposta deve ser revista. O widget "Respostas a rever" mostra as que têm essa data já passada ou nos próximos 30 dias; cada editor vê só as do seu serviço.
@@ -230,9 +250,9 @@ Pública, só de leitura, com o prefixo `/api`. Só devolve conteúdo ativo/publ
 | `GET /api/servicos` | serviços ativos, pela ordem da página inicial |
 | `GET /api/servicos/{servico}` | árvore completa do serviço: categorias → temas → perguntas, pela ordem de cada ligação |
 | `GET /api/perguntas/{pergunta}` | pergunta, resposta e todos os caminhos onde aparece |
-| `GET /api/pesquisa?q={termo}` | perguntas com todas as palavras do termo (mínimo 2 caracteres, máximo 20 resultados). Aceita `&servico={slug}` para limitar a pesquisa a um serviço |
+| `GET /api/pesquisa?q={termo}` | perguntas com todas as palavras do termo (mínimo 2 caracteres, máximo 20 resultados). Aceita `&servico={slug}` para limitar a pesquisa a um serviço e `&tipo_pessoa={slug}` para escolher a resposta |
 
-Os identificadores são os **slugs**. Um slug que não exista, ou que esteja inativo, dá 404 com `{"message": "..."}`.
+Os identificadores são os **slugs**. Um slug que não exista, ou que esteja inativo, dá 404 com `{"message": "..."}`. A exceção é `tipo_pessoa`: um slug desconhecido ou inativo simplesmente cai na resposta geral.
 
 ### Documentação interativa (OpenAPI / Swagger)
 
@@ -257,6 +277,12 @@ Exemplo, `GET /api/perguntas/como-renovo-um-emprestimo`:
     "pergunta": "Como renovo um empréstimo?",
     "resposta": "<p><strong>Resposta de exemplo:</strong> ...</p>",
     "resposta_texto": "Resposta de exemplo: ...",
+    "respostas_por_tipo": {
+      "aluno": {
+        "resposta": "<p>Resposta para alunos.</p>",
+        "resposta_texto": "Resposta para alunos."
+      }
+    },
     "url": "http://localhost:8000/p/como-renovo-um-emprestimo",
     "caminhos": [
       {
@@ -273,6 +299,8 @@ Exemplo, `GET /api/perguntas/como-renovo-um-emprestimo`:
 Notas para quem integrar:
 
 - **`resposta`** é HTML já limpo (sem scripts nem atributos de eventos) e pode ser inserido diretamente. **`resposta_texto`** é a mesma resposta sem HTML.
+- **Escolher o tipo de pessoa:** `GET /api/perguntas/{pergunta}`, `GET /api/servicos/{servico}` e `GET /api/pesquisa` aceitam `&tipo_pessoa={slug}` (por exemplo `&tipo_pessoa=aluno`). Nesse caso `resposta` e `resposta_texto` vêm da resposta desse tipo; sem o parâmetro, ou quando o tipo não tem resposta própria, vem a resposta geral (a de visitante).
+- **`respostas_por_tipo`** é um mapa com todas as respostas específicas disponíveis, indexado pelo slug do tipo. Serve para um site cliente montar o seu próprio seletor; o mapa não muda com o parâmetro `tipo_pessoa`.
 - Na árvore, cada categoria, tema e pergunta tem um campo **`ordem`**: a posição dentro do pai.
 - **Filtrar a pesquisa por serviço:** `GET /api/pesquisa?q=...&servico=biblioteca` só devolve perguntas que aparecem nesse serviço (num tema ativo de uma categoria ativa do serviço). Sem `servico`, ou com o valor vazio, a pesquisa é global. Um slug desconhecido ou de um serviço inativo dá 404.
 - **Registo de pesquisas:** `GET /api/pesquisa` **só regista** a pesquisa nas estatísticas com `&registar=1`. Num widget com pesquisa enquanto se escreve, deve enviar-se `registar=1` só quando a pessoa submete ou pára de escrever.
@@ -304,7 +332,7 @@ Quem passa o limite recebe o erro `429 Too Many Requests`.
 php artisan test
 ```
 
-Cobrem, entre outros: a validação da cadeia de URLs, a ordem nas tabelas de ligação, a pesquisa e o seu registo, a API, o "foi útil?", o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
+Cobrem, entre outros: a validação da cadeia de URLs, a ordem nas tabelas de ligação, a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, o "foi útil?", o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
 
 Os testes correm numa base **SQLite em memória** (ver `phpunit.xml`): são rápidos e não tocam no MySQL. **Atenção:** o SQLite não se comporta exatamente como o MySQL:
 
@@ -363,7 +391,7 @@ Resumo dos passos específicos deste projeto. O resto segue o [guia de deploymen
 
 ## Personalizar o aspeto
 
-- **Site público:** as cores e o tipo de letra são variáveis no topo de `public/css/site.css` (`--cor-primaria`, etc.). As cores atuais são provisórias, à espera do guia de identidade visual do IPT. Ao mudá-las, convém manter o contraste mínimo de 4,5:1.
+- **Site público:** as cores e o tipo de letra são variáveis no topo de `public/css/site.css` (`--cor-primaria`, etc.). As cores atuais são provisórias, à espera do guia de identidade visual do IPT. Ao mudá-las, convém manter o contraste mínimo de 4,5:1. O seletor "Ver respostas para" está nas classes `.tipo-pessoa` do mesmo ficheiro.
 - **Backoffice:** nome e cor em `app/Providers/Filament/AdminPanelProvider.php`.
 - **Textos do site:** estão nas vistas Blade em `resources/views/`.
 
@@ -372,6 +400,7 @@ Resumo dos passos específicos deste projeto. O resto segue o [guia de deploymen
 - **Sem compilação de CSS/JS:** quem mantiver o site não precisa de Node nem de npm. Se o site crescer muito, pode passar-se para o Vite (que vem com o Laravel).
 - **Pesquisa com `LIKE`:** procura o texto tal como está escrito. No MySQL ignora maiúsculas e acentos ("acao" encontra "ação"), mas "propinas" não encontra "propina" (singular). Para algo mais tolerante, o passo seguinte seria um índice `FULLTEXT` do MySQL ou um motor de pesquisa (por exemplo, Laravel Scout).
 - **Perguntas parecidas sem serviços externos:** a comparação é feita em PHP, palavra a palavra, contra todas as perguntas. É instantânea com algumas centenas de perguntas e não envia texto para fora. Não percebe sinónimos ("propina" e "mensalidade"); para isso seria preciso um modelo de linguagem (embeddings).
+- **Visitante é o padrão, não um tipo:** a resposta geral não é duplicada como resposta específica. Assim, criar, desativar ou apagar tipos não muda o que quem não escolhe nada vê, e um tipo sem resposta própria usa sempre a resposta geral.
 - **Só o serviço responsável altera um registo partilhado:** se a Ação Social usa uma pergunta da Biblioteca e quer outra resposta, cria uma versão própria.
 - **Versões próprias são perguntas normais:** cada uma tem a sua página no site, o seu responsável e o seu histórico, por isso o site, a API e a pesquisa não precisaram de mudar. A comparação mostra os textos lado a lado, sem marcar as palavras alteradas.
 - **Juntar perguntas repetidas** escritas à parte por serviços diferentes (sem serem versão própria uma da outra) ainda não existe. "Voltar a usar a original" já faz isto para as versões próprias.

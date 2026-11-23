@@ -7,6 +7,7 @@ use App\Models\RespostaPorTipo;
 use Dedoc\Scramble\Attributes\SchemaName;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 /**
  * @mixin Pergunta
@@ -25,8 +26,9 @@ class PerguntaResource extends JsonResource
         // Sem tipo indicado (ou sem resposta para ele), fica a resposta geral, que é
         // a usada por quem não escolhe nada: o visitante.
         $slug = $request->query('tipo_pessoa');
-        $tipo = filled($slug) && $this->relationLoaded('respostasPorTipo')
-            ? $this->respostasPorTipo->first(fn (RespostaPorTipo $resposta): bool => $resposta->tipo->slug === $slug)?->tipo
+        $ativas = $this->relationLoaded('respostasPorTipo') ? $this->respostasAtivas() : collect();
+        $tipo = filled($slug)
+            ? $ativas->first(fn (RespostaPorTipo $resposta): bool => $resposta->tipo->slug === $slug)?->tipo
             : null;
 
         return [
@@ -35,7 +37,7 @@ class PerguntaResource extends JsonResource
             'resposta' => $this->respostaSegura($tipo),
             'resposta_texto' => $this->respostaTexto($tipo),
             // Respostas específicas, indexadas pelo slug do tipo de pessoa.
-            'respostas_por_tipo' => $this->whenLoaded('respostasPorTipo', fn () => $this->respostasPorTipo
+            'respostas_por_tipo' => $this->whenLoaded('respostasPorTipo', fn () => $this->respostasAtivas()
                 ->mapWithKeys(fn (RespostaPorTipo $resposta): array => [$resposta->tipo->slug => [
                     'resposta' => $resposta->respostaSegura(),
                     'resposta_texto' => $resposta->resposta_texto,
@@ -54,5 +56,16 @@ class PerguntaResource extends JsonResource
                 'url' => route('faq.pergunta', [$c['servico']->slug, $c['categoria']->slug, $c['tema']->slug, $this->slug]),
             ])),
         ];
+    }
+
+    /**
+     * Tipos desativados não são conteúdo ativo: não aparecem no mapa nem podem ser
+     * pedidos com ?tipo_pessoa=.
+     *
+     * @return Collection<int, RespostaPorTipo>
+     */
+    private function respostasAtivas(): Collection
+    {
+        return $this->respostasPorTipo->filter(fn (RespostaPorTipo $resposta): bool => (bool) $resposta->tipo?->ativo);
     }
 }

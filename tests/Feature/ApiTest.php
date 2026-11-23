@@ -93,23 +93,33 @@ class ApiTest extends TestCase
     public function test_a_api_inclui_e_pesquisa_respostas_por_tipo_de_pessoa(): void
     {
         $tipo = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
-        Pergunta::firstWhere('slug', 'como-renovo')->respostasPorTipo()->create([
+        $inativo = TipoPessoa::create(['nome' => 'Antigo', 'slug' => 'antigo', 'ativo' => false]);
+        $pergunta = Pergunta::firstWhere('slug', 'como-renovo');
+        $pergunta->respostasPorTipo()->create([
             'tipo_pessoa_id' => $tipo->id,
             'resposta' => '<p>Resposta só para estudantes.</p>',
+        ]);
+        $pergunta->respostasPorTipo()->create([
+            'tipo_pessoa_id' => $inativo->id,
+            'resposta' => '<p>Resposta antiga.</p>',
         ]);
 
         // Sem tipo indicado, a API devolve a resposta geral (de visitante).
         $this->getJson('/api/perguntas/como-renovo')
             ->assertJsonPath('data.resposta', '<p><strong>Resposta</strong> de exemplo.</p>')
-            ->assertJsonPath('data.respostas_por_tipo.estudante.resposta', '<p>Resposta só para estudantes.</p>');
+            ->assertJsonPath('data.respostas_por_tipo.estudante.resposta', '<p>Resposta só para estudantes.</p>')
+            ->assertJsonMissingPath('data.respostas_por_tipo.antigo');
 
         // Com o parâmetro, a resposta principal é a do tipo pedido, em HTML e em texto.
         $this->getJson('/api/perguntas/como-renovo?tipo_pessoa=estudante')
             ->assertJsonPath('data.resposta', '<p>Resposta só para estudantes.</p>')
             ->assertJsonPath('data.resposta_texto', 'Resposta só para estudantes.');
 
-        // Um tipo sem resposta própria cai na resposta geral.
+        // Um tipo desconhecido ou desativado cai na resposta geral.
         $this->getJson('/api/perguntas/como-renovo?tipo_pessoa=inexistente')
+            ->assertJsonPath('data.resposta', '<p><strong>Resposta</strong> de exemplo.</p>');
+
+        $this->getJson('/api/perguntas/como-renovo?tipo_pessoa=antigo')
             ->assertJsonPath('data.resposta', '<p><strong>Resposta</strong> de exemplo.</p>');
 
         $this->getJson('/api/pesquisa?q=estudantes')
