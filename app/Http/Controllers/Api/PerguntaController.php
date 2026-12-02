@@ -27,6 +27,7 @@ class PerguntaController extends Controller
      */
     #[PathParameter('pergunta', description: 'Slug da pergunta.', example: 'como-renovo-um-emprestimo')]
     #[QueryParameter('tipo_pessoa', description: 'Slug de um tipo de pessoa ativo. Sem resposta para ele, usa a resposta geral.', type: 'string', example: 'aluno')]
+    #[QueryParameter('lang', description: 'Língua do conteúdo: `pt` (por omissão) ou `en`. O que ainda não estiver traduzido vem em português.', type: 'string', example: 'en')]
     public function show(string $pergunta): PerguntaResource
     {
         return new PerguntaResource(Pergunta::publicadas()

@@ -34,7 +34,7 @@ class AvaliacaoController extends Controller
     public static function agradecimento(bool $util): string
     {
         return $util
-            ? 'Obrigado pela sua opinião.'
-            : 'Obrigado. A sua opinião ajuda-nos a melhorar esta resposta.';
+            ? __('Obrigado pela sua opinião.')
+            : __('Obrigado. A sua opinião ajuda-nos a melhorar esta resposta.');
     }
 }

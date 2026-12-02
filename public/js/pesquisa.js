@@ -87,7 +87,9 @@
 
                     var bloco = alvo.querySelector('[data-total]');
                     var total = bloco ? Number(bloco.getAttribute('data-total')) : 0;
-                    estado.textContent = total === 1 ? '1 resultado.' : total + ' resultados.';
+                    estado.textContent = total === 1
+                        ? estado.getAttribute('data-um-resultado')
+                        : estado.getAttribute('data-varios-resultados').replace(':total', total);
 
                     if (naPaginaDePesquisa) {
                         history.replaceState(null, '', url);
@@ -95,7 +97,7 @@
                 })
                 .catch(function (erro) {
                     if (erro.name !== 'AbortError' && !registar) {
-                        estado.textContent = 'Não foi possível pesquisar. Carregue em Pesquisar para tentar de novo.';
+                        estado.textContent = estado.getAttribute('data-erro');
                     }
                 });
         }

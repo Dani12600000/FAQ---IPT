@@ -76,7 +76,7 @@ Regras:
 - Relações `belongsToMany` com `->withPivot('ordem')->orderByPivot('ordem')`.
 - Itens com `ativo = false` / `publicada = false` não aparecem no site nem na API.
 - Slugs gerados a partir do nome, editáveis.
-- Possível versão em inglês no futuro (pergunta pendente). Não implementar agora, mas não fazer escolhas que a impeçam.
+- Versão em inglês feita a pedido do Daniel (2 dez 2026): colunas `_en` opcionais, trait `Traduzivel`, `?lang=en` e `lang/en.json` (ver README, "Português e inglês"). Pode desligar-se com `FAQ_INGLES=false`.
 
 ## Site público
 
@@ -158,7 +158,6 @@ GET /api/pesquisa?q=&servico=       filtro opcional pelo serviço onde a pergunt
 ## Perguntas ainda em aberto (com o Dr. Joaquim Pombo)
 
 - Que serviços entram na primeira versão? Há perguntas reais para usar?
-- Precisa de versão em inglês desde o início?
 - Plataforma do site do IPT e forma de integração (página própria, widget ou CMS).
 - Versões de PHP e MySQL no servidor do CIS.
 - Onde alojar a prova de conceito.
@@ -193,4 +192,4 @@ A prova de conceito está feita e já vai além do plano (editores por serviço,
 ### Não fazer ainda (depende de decisões)
 
 - Identidade visual do IPT: espera pelo guia.
-- Versão em inglês, integração no site do IPT e login dos editores (contas próprias ou conta do IPT): esperam pelas respostas do Dr. Joaquim Pombo.
+- Integração no site do IPT e login dos editores (contas próprias ou conta do IPT): esperam pelas respostas do Dr. Joaquim Pombo. (A versão em inglês já foi feita, a pedido do Daniel.)

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\DefinirIdioma;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +14,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Língua do site e da API (?lang=en). O backoffice (Filament) tem o seu próprio
+        // grupo de middleware e fica sempre em português.
+        $middleware->web(append: [DefinirIdioma::class]);
+        $middleware->api(append: [DefinirIdioma::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

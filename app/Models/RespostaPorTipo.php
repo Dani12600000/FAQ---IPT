@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Traduzivel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -14,9 +15,11 @@ use Illuminate\Support\Str;
  */
 // O Laravel pluralizaria o nome da tabela em inglês, por isso é indicado aqui.
 #[Table('pergunta_tipo_pessoa')]
-#[Fillable(['pergunta_id', 'tipo_pessoa_id', 'resposta'])]
+#[Fillable(['pergunta_id', 'tipo_pessoa_id', 'resposta', 'resposta_en'])]
 class RespostaPorTipo extends Model
 {
+    use Traduzivel;
+
     /**
      * @return BelongsTo<Pergunta, $this>
      */
@@ -46,8 +49,21 @@ class RespostaPorTipo extends Model
         );
     }
 
+    /**
+     * Resposta em inglês (opcional), tal como em Pergunta.
+     */
+    protected function respostaEn(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $html): array => Pergunta::traducaoComTexto('resposta_en', $html),
+        );
+    }
+
+    /**
+     * Resposta na língua atual (ou em português, sem tradução), sem HTML perigoso.
+     */
     public function respostaSegura(): string
     {
-        return Str::sanitizeHtml($this->resposta);
+        return Str::sanitizeHtml($this->traduzir('resposta'));
     }
 }

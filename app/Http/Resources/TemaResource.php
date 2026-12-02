@@ -22,8 +22,8 @@ class TemaResource extends JsonResource
     {
         return [
             'slug' => $this->slug,
-            'nome' => $this->nome,
-            'descricao' => $this->descricao,
+            'nome' => $this->traduzir('nome'),
+            'descricao' => $this->traduzir('descricao'),
             // Posição dentro da categoria (só quando o tema vem de uma categoria).
             'ordem' => $this->whenPivotLoaded('categoria_tema', fn (): int => $this->pivot->ordem),
             'perguntas' => PerguntaResource::collection($this->whenLoaded('perguntas')),

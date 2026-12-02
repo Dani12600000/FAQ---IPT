@@ -2,10 +2,10 @@
 @props(['itens' => []])
 
 @php
-    $itens = [['label' => 'Início', 'url' => route('faq.inicio')], ...$itens];
+    $itens = [['label' => __('Início'), 'url' => route('faq.inicio')], ...$itens];
 @endphp
 
-<nav class="breadcrumb" aria-label="Caminho de navegação">
+<nav class="breadcrumb" aria-label="{{ __('Caminho de navegação') }}">
     <ol>
         @foreach ($itens as $item)
             <li>

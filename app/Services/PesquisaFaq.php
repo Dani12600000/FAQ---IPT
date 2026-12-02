@@ -64,7 +64,7 @@ class PesquisaFaq
             ->with(['ultimaVersao', 'respostasPorTipo.tipo'])
             ->get()
             ->sortByDesc(fn (Pergunta $pergunta) => collect($palavras)
-                ->filter(fn (string $palavra) => Str::contains(Str::ascii(mb_strtolower($pergunta->pergunta)), $palavra))
+                ->filter(fn (string $palavra) => Str::contains(Str::ascii(mb_strtolower($pergunta->traduzir('pergunta'))), $palavra))
                 ->count())
             ->take(self::MAXIMO)
             ->values();
@@ -82,6 +82,7 @@ class PesquisaFaq
         Pesquisa::create([
             'termo' => mb_strtolower($termo),
             'resultados' => $resultados,
+            'idioma' => app()->getLocale(),
         ]);
     }
 }

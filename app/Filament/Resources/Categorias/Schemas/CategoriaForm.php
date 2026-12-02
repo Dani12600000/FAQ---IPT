@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Categorias\Schemas;
 
 use App\Filament\Forms\CamposComSlug;
 use App\Filament\Forms\CampoServicoResponsavel;
+use App\Filament\Forms\SeccaoIngles;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
@@ -19,6 +20,7 @@ class CategoriaForm
                     ->label('Descrição')
                     ->rows(3)
                     ->columnSpanFull(),
+                SeccaoIngles::make([SeccaoIngles::nome(), SeccaoIngles::descricao()]),
                 CampoServicoResponsavel::make(),
                 CampoServicoResponsavel::ligacoes('servicos', 'nome', 'Aparece nos serviços', 'os serviços'),
                 Toggle::make('ativo')

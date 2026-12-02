@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Pergunta;
 use App\Models\Servico;
+use App\Support\Idioma;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -67,8 +68,12 @@ class SitemapController extends Controller
             }
         }
 
-        return $enderecos->merge(
+        $enderecos = $enderecos->merge(
             Pergunta::publicadas()->orderBy('id')->pluck('slug')->map(fn (string $slug) => route('faq.canonica', $slug)),
         );
+
+        // Cada página também nas outras línguas (?lang=en).
+        return $enderecos->flatMap(fn (string $endereco) => collect(Idioma::disponiveis())
+            ->map(fn (string $idioma) => $idioma === Idioma::principal() ? $endereco : $endereco.'?'.http_build_query(Idioma::parametros($idioma))));
     }
 }

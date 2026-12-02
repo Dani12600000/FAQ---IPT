@@ -34,6 +34,60 @@ class ConteudoExemploSeeder extends Seeder
     ];
 
     /**
+     * Traduções em inglês de parte do conteúdo. O resto fica de propósito só em português,
+     * para se ver no site em inglês o aviso de resposta ainda não traduzida.
+     *
+     * @var array<string, array<string, array<string, string>>>
+     */
+    private const INGLES = [
+        'tipos' => [
+            'aluno' => ['nome_en' => 'Student'],
+            'docente' => ['nome_en' => 'Lecturer'],
+            'funcionario' => ['nome_en' => 'Staff'],
+        ],
+        'servicos' => [
+            'servicos-academicos' => ['nome_en' => 'Academic Services', 'descricao_en' => 'Enrolment, registration, tuition fees and documents.'],
+            'acao-social' => ['nome_en' => 'Social Services', 'descricao_en' => 'Grants, accommodation and meals.'],
+            'biblioteca' => ['nome_en' => 'Library', 'descricao_en' => 'Loans and digital resources.'],
+            'internacional' => ['nome_en' => 'International Office', 'descricao_en' => 'Mobility and international students.'],
+        ],
+        'categorias' => [
+            'emprestimos' => ['nome_en' => 'Loans'],
+            'recursos-digitais' => ['nome_en' => 'Digital resources'],
+            'mobilidade-erasmus' => ['nome_en' => 'Erasmus+ mobility'],
+            'alojamento' => ['nome_en' => 'Accommodation'],
+        ],
+        'temas' => [
+            'requisicao-e-renovacao' => ['nome_en' => 'Borrowing and renewals'],
+            'acesso-remoto' => ['nome_en' => 'Remote access'],
+            'preparar-a-partida' => ['nome_en' => 'Getting ready to leave'],
+            'residencias' => ['nome_en' => 'Residences'],
+        ],
+        'perguntas' => [
+            'quantos-livros-posso-requisitar' => [
+                'pergunta_en' => 'How many books can I borrow?',
+                'resposta_en' => '<p><strong>Example answer:</strong> the number of items and the loan period for each type of user will go here.</p>',
+            ],
+            'como-renovo-um-emprestimo' => [
+                'pergunta_en' => 'How do I renew a loan?',
+                'resposta_en' => '<p><strong>Example answer:</strong> how to renew a loan, in person or online, will be explained here.</p>',
+            ],
+            'como-me-candidato-a-uma-residencia' => [
+                'pergunta_en' => 'How do I apply for a place in a residence?',
+                'resposta_en' => '<p><strong>Example answer:</strong> the application process for the residences will go here. This question appears in Social Services and in the International Office.</p>',
+            ],
+            'que-documentos-preciso-antes-de-partir-em-erasmus' => [
+                'pergunta_en' => 'Which documents do I need before leaving on Erasmus+?',
+                'resposta_en' => '<p><strong>Example answer:</strong> the list of documents to prepare before the mobility, such as the learning agreement, will go here.</p>',
+            ],
+            // Só a pergunta está traduzida: a resposta aparece em português, com aviso.
+            'como-sao-reconhecidas-as-unidades-curriculares-feitas-em-erasmus' => [
+                'pergunta_en' => 'How are course units taken during Erasmus+ recognised?',
+            ],
+        ],
+    ];
+
+    /**
      * Serviços, pela ordem da página inicial, com as suas categorias por ordem.
      *
      * @var array<string, array{nome: string, descricao: string, categorias: list<string>}>
@@ -267,12 +321,12 @@ class ConteudoExemploSeeder extends Seeder
         $ordem = 0;
         $servicos = collect(self::SERVICOS)->map(fn (array $dados, string $slug) => Servico::updateOrCreate(
             ['slug' => $slug],
-            ['nome' => $dados['nome'], 'descricao' => $dados['descricao'], 'ordem' => ++$ordem, 'ativo' => true],
+            ['nome' => $dados['nome'], 'descricao' => $dados['descricao'], 'ordem' => ++$ordem, 'ativo' => true, ...$this->ingles('servicos', $slug)],
         ));
 
         $tipos = collect(self::TIPOS_PESSOA)->map(fn (array $dados, string $slug) => TipoPessoa::updateOrCreate(
             ['slug' => $slug],
-            ['nome' => $dados['nome'], 'ordem' => $dados['ordem'], 'ativo' => true],
+            ['nome' => $dados['nome'], 'ordem' => $dados['ordem'], 'ativo' => true, ...$this->ingles('tipos', $slug)],
         ));
 
         $responsaveis = $this->responsaveis();
@@ -285,26 +339,32 @@ class ConteudoExemploSeeder extends Seeder
                 'pergunta' => $dados['pergunta'],
                 'resposta' => $dados['resposta'],
                 'publicada' => $dados['publicada'] ?? true,
+                ...$this->ingles('perguntas', $slug),
             ],
         ));
 
         // Exemplo de uma pergunta com respostas diferentes conforme o tipo de pessoa.
         foreach (self::TIPOS_PESSOA as $slug => $dados) {
+            $nomeEn = self::INGLES['tipos'][$slug]['nome_en'];
+
             $perguntas->get('quantos-livros-posso-requisitar')->respostasPorTipo()->updateOrCreate(
                 ['tipo_pessoa_id' => $tipos->get($slug)->id],
-                ['resposta' => "<p><strong>Resposta de exemplo para {$dados['nome']}:</strong> aqui ficará o número de obras e o prazo aplicáveis a este tipo de utilizador.</p>"],
+                [
+                    'resposta' => "<p><strong>Resposta de exemplo para {$dados['nome']}:</strong> aqui ficará o número de obras e o prazo aplicáveis a este tipo de utilizador.</p>",
+                    'resposta_en' => "<p><strong>Example answer for {$nomeEn}:</strong> the number of items and the loan period for this type of user will go here.</p>",
+                ],
             );
         }
 
         $temas = collect(self::TEMAS)->map(function (array $dados, string $slug) use ($perguntas, $servicoDe) {
-            $tema = Tema::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('temas', $slug), 'nome' => $dados['nome'], 'ativo' => true]);
+            $tema = Tema::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('temas', $slug), 'nome' => $dados['nome'], 'ativo' => true, ...$this->ingles('temas', $slug)]);
             $tema->perguntas()->sync($this->comOrdem($perguntas, $dados['perguntas']));
 
             return $tema;
         });
 
         $categorias = collect(self::CATEGORIAS)->map(function (array $dados, string $slug) use ($temas, $servicoDe) {
-            $categoria = Categoria::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('categorias', $slug), 'nome' => $dados['nome'], 'ativo' => true]);
+            $categoria = Categoria::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('categorias', $slug), 'nome' => $dados['nome'], 'ativo' => true, ...$this->ingles('categorias', $slug)]);
             $categoria->temas()->sync($this->comOrdem($temas, $dados['temas']));
 
             return $categoria;
@@ -347,6 +407,16 @@ class ConteudoExemploSeeder extends Seeder
         }
 
         return $responsaveis;
+    }
+
+    /**
+     * Campos em inglês de um registo (vazio se não houver tradução de exemplo).
+     *
+     * @return array<string, string>
+     */
+    private function ingles(string $tipo, string $slug): array
+    {
+        return self::INGLES[$tipo][$slug] ?? [];
     }
 
     /**

@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Traduzivel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['nome', 'slug', 'descricao', 'email', 'telefone', 'horario', 'pagina_url', 'ordem', 'ativo'])]
+#[Fillable(['nome', 'nome_en', 'slug', 'descricao', 'descricao_en', 'email', 'telefone', 'horario', 'horario_en', 'pagina_url', 'ordem', 'ativo'])]
 class Servico extends Model
 {
+    use Traduzivel;
+
     /**
      * Endereços de primeiro nível usados pelo próprio site. Um serviço não pode ter
      * um destes slugs, porque o URL /{servico} ficaria tapado por eles.

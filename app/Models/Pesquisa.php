@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['termo', 'resultados'])]
+#[Fillable(['termo', 'resultados', 'idioma'])]
 class Pesquisa extends Model
 {
     use MassPrunable;

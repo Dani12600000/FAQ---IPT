@@ -34,6 +34,7 @@ class PesquisaController extends Controller
     #[QueryParameter('q', description: 'Termo a pesquisar (mínimo 2 caracteres).', type: 'string', example: 'renovar empréstimo')]
     #[QueryParameter('servico', description: 'Slug de um serviço ativo: só devolve perguntas que aparecem nesse serviço.', type: 'string', example: 'biblioteca')]
     #[QueryParameter('tipo_pessoa', description: 'Slug de um tipo de pessoa ativo. Sem resposta para ele, usa a resposta geral.', type: 'string', example: 'aluno')]
+    #[QueryParameter('lang', description: 'Língua do conteúdo: `pt` (por omissão) ou `en`. O que ainda não estiver traduzido vem em português.', type: 'string', example: 'en')]
     #[QueryParameter('registar', description: 'Com `1`, grava a pesquisa nas estatísticas do backoffice.', type: 'boolean', default: false)]
     public function __invoke(Request $request, PesquisaFaq $pesquisa): AnonymousResourceCollection
     {

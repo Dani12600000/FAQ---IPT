@@ -30,6 +30,10 @@ class PesquisasSemResultados extends TableWidget
             ->columns([
                 TextColumn::make('termo')
                     ->label('Termo pesquisado'),
+                TextColumn::make('idioma')
+                    ->label('Língua')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => strtoupper($state)),
                 TextColumn::make('vezes')
                     ->label('Vezes')
                     ->numeric()
@@ -42,7 +46,7 @@ class PesquisasSemResultados extends TableWidget
     }
 
     /**
-     * Um registo por termo, com quantas vezes foi pesquisado e quando foi a última.
+     * Um registo por termo e língua, com quantas vezes foi pesquisado e quando foi a última.
      *
      * O agrupamento fica numa subconsulta porque o Filament ordena também pela chave
      * (id), e o MySQL (ONLY_FULL_GROUP_BY) não aceita isso numa consulta agrupada.
@@ -51,9 +55,9 @@ class PesquisasSemResultados extends TableWidget
     public static function termosSemResultados(): Builder
     {
         $porTermo = Pesquisa::query()
-            ->selectRaw('MIN(id) as id, termo, COUNT(*) as vezes, MAX(created_at) as ultima')
+            ->selectRaw('MIN(id) as id, termo, idioma, COUNT(*) as vezes, MAX(created_at) as ultima')
             ->where('resultados', 0)
-            ->groupBy('termo');
+            ->groupBy('termo', 'idioma');
 
         return Pesquisa::query()->fromSub($porTermo, 'pesquisas');
     }

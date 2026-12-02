@@ -43,7 +43,7 @@
                     formulario.querySelectorAll('button').forEach(function (botao) {
                         botao.disabled = false;
                     });
-                    estado.textContent = 'Não foi possível registar a sua opinião. Tente novamente.';
+                    estado.textContent = formulario.getAttribute('data-mensagem-erro');
                 });
         });
     });

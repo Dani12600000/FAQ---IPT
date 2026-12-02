@@ -30,6 +30,8 @@ class PreVisualizarAction
                 'pergunta' => $livewire->data['pergunta'] ?? '',
                 // toHtml() converte o conteúdo do editor em HTML e remove o que for perigoso.
                 'resposta' => RichContentRenderer::make($livewire->data['resposta'] ?? null)->toHtml(),
+                'perguntaEn' => $livewire->data['pergunta_en'] ?? '',
+                'respostaEn' => RichContentRenderer::make($livewire->data['resposta_en'] ?? null)->toHtml(),
             ]));
     }
 }

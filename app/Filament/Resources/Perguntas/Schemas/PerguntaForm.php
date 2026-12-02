@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Perguntas\Schemas;
 
 use App\Filament\Forms\CamposComSlug;
 use App\Filament\Forms\CampoServicoResponsavel;
+use App\Filament\Forms\SeccaoIngles;
 use App\Models\Pergunta;
 use App\Models\Tema;
 use App\Models\TipoPessoa;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -46,14 +48,16 @@ class PerguntaForm
                 RichEditor::make('resposta')
                     ->label('Resposta')
                     ->required()
-                    ->toolbarButtons([
-                        ['bold', 'italic', 'link'],
-                        ['h2', 'h3'],
-                        ['bulletList', 'orderedList'],
-                        ['undo', 'redo'],
-                    ])
+                    ->toolbarButtons(SeccaoIngles::BOTOES_EDITOR)
                     ->hidden($usaExistente)
                     ->columnSpanFull(),
+                SeccaoIngles::make([
+                    TextInput::make('pergunta_en')
+                        ->label('Pergunta em inglês')
+                        ->maxLength(255),
+                    SeccaoIngles::resposta(),
+                ])
+                    ->hidden($usaExistente),
                 Repeater::make('respostasPorTipo')
                     ->label('Respostas por tipo de pessoa')
                     ->helperText('Sem respostas específicas, a resposta geral acima é usada para todos.')
@@ -69,13 +73,11 @@ class PerguntaForm
                         RichEditor::make('resposta')
                             ->label('Resposta')
                             ->required()
-                            ->toolbarButtons([
-                                ['bold', 'italic', 'link'],
-                                ['h2', 'h3'],
-                                ['bulletList', 'orderedList'],
-                                ['undo', 'redo'],
-                            ])
+                            ->toolbarButtons(SeccaoIngles::BOTOES_EDITOR)
                             ->columnSpanFull(),
+                        SeccaoIngles::resposta()
+                            ->helperText('Opcional. Sem ela, o site em inglês mostra a resposta geral em inglês ou, se também não existir, esta em português.')
+                            ->visible(fn (): bool => in_array('en', config('faq.idiomas'), true)),
                     ])
                     ->defaultItems(0)
                     ->addActionLabel('Adicionar tipo de pessoa')

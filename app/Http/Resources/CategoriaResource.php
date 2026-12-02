@@ -22,8 +22,8 @@ class CategoriaResource extends JsonResource
     {
         return [
             'slug' => $this->slug,
-            'nome' => $this->nome,
-            'descricao' => $this->descricao,
+            'nome' => $this->traduzir('nome'),
+            'descricao' => $this->traduzir('descricao'),
             // Posição dentro do serviço (só quando a categoria vem de um serviço).
             'ordem' => $this->whenPivotLoaded('servico_categoria', fn (): int => $this->pivot->ordem),
             'temas' => TemaResource::collection($this->whenLoaded('temas')),

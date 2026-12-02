@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Servicos\Schemas;
 
 use App\Filament\Forms\CamposComSlug;
+use App\Filament\Forms\SeccaoIngles;
 use App\Models\Servico;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -44,6 +45,13 @@ class ServicoForm
                             ->rule('url:http,https')
                             ->maxLength(255),
                     ]),
+                SeccaoIngles::make([
+                    SeccaoIngles::nome(),
+                    SeccaoIngles::descricao(),
+                    TextInput::make('horario_en')
+                        ->label('Horário de atendimento em inglês')
+                        ->maxLength(255),
+                ]),
                 Toggle::make('ativo')
                     ->label('Ativo')
                     ->helperText('Um serviço inativo não aparece no site nem na API.')

@@ -7,6 +7,7 @@ use App\Models\Pergunta;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\Filter;
@@ -34,6 +35,12 @@ class PerguntasTable
                     ->label('Temas')
                     ->badge()
                     ->placeholder('Sem tema'),
+                IconColumn::make('traduzida')
+                    ->label('Inglês')
+                    ->tooltip('Pergunta e resposta escritas em inglês')
+                    ->state(fn (Pergunta $record): bool => filled($record->pergunta_en) && filled($record->resposta_en))
+                    ->boolean()
+                    ->visible(fn (): bool => in_array('en', config('faq.idiomas'), true)),
                 ToggleColumn::make('publicada')
                     ->label('Publicada')
                     // Uma pergunta de outro serviço aparece na lista, mas só o responsável a altera.
@@ -57,6 +64,10 @@ class PerguntasTable
                 Filter::make('sem_tema')
                     ->label('Sem tema')
                     ->query(fn (Builder $query): Builder => $query->doesntHave('temas')),
+                Filter::make('sem_ingles')
+                    ->label('Sem tradução em inglês')
+                    ->query(fn (Builder $query): Builder => $query->where(fn (Builder $q) => $q->whereNull('pergunta_en')->orWhereNull('resposta_en')))
+                    ->visible(fn (): bool => in_array('en', config('faq.idiomas'), true)),
             ])
             ->recordActions([
                 EditAction::make(),

@@ -23,6 +23,7 @@ class ServicoController extends Controller
      * Serviços ativos, pela ordem da página inicial. Não inclui as categorias:
      * para a árvore completa de um serviço, usar `GET /servicos/{servico}`.
      */
+    #[QueryParameter('lang', description: 'Língua do conteúdo: `pt` (por omissão) ou `en`. O que ainda não estiver traduzido vem em português.', type: 'string', example: 'en')]
     public function index(): AnonymousResourceCollection
     {
         return ServicoResource::collection(Servico::ativos()->orderBy('ordem')->get());
@@ -41,6 +42,7 @@ class ServicoController extends Controller
      */
     #[PathParameter('servico', description: 'Slug do serviço.', example: 'biblioteca')]
     #[QueryParameter('tipo_pessoa', description: 'Slug de um tipo de pessoa ativo. Sem resposta para ele, usa a resposta geral.', type: 'string', example: 'aluno')]
+    #[QueryParameter('lang', description: 'Língua do conteúdo: `pt` (por omissão) ou `en`. O que ainda não estiver traduzido vem em português.', type: 'string', example: 'en')]
     public function show(string $servico): ServicoResource
     {
         $servico = Servico::ativos()

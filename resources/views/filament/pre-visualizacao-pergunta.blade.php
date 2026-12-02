@@ -13,6 +13,8 @@
         .faq-pre-visualizacao ol { list-style: decimal; padding-left: 1.5rem; margin: 0 0 1rem; }
         .faq-pre-visualizacao a { color: #0b4f6c; text-decoration: underline; }
         .faq-pre-visualizacao .vazio { color: #4a5560; font-style: italic; }
+        .faq-pre-visualizacao .separador { border: 0; border-top: 1px solid #c9d3db; margin: 1.5rem 0 1rem; }
+        .faq-pre-visualizacao .idioma { font-size: .8rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #4a5560; margin: 0 0 .5rem; }
     </style>
 
     <h1>{{ filled($pergunta) ? $pergunta : 'Pergunta ainda por escrever' }}</h1>
@@ -21,5 +23,24 @@
         {!! $resposta !!}
     @else
         <p class="vazio">A resposta ainda está vazia.</p>
+    @endif
+
+    {{-- Versão em inglês, só quando há alguma coisa escrita. --}}
+    @php
+        $perguntaEn ??= '';
+        $respostaEn ??= '';
+    @endphp
+    @if (filled($perguntaEn) || filled(strip_tags($respostaEn)))
+        <hr class="separador">
+        <p class="idioma">Inglês</p>
+        <div lang="en">
+            <h1>{{ filled($perguntaEn) ? $perguntaEn : 'Question not yet translated' }}</h1>
+
+            @if (filled(strip_tags($respostaEn)))
+                {!! $respostaEn !!}
+            @else
+                <p class="vazio">Sem resposta em inglês: o site em inglês mostra a resposta em português.</p>
+            @endif
+        </div>
     @endif
 </div>

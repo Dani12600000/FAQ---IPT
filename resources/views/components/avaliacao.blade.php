@@ -14,16 +14,16 @@
 
 <section @class(['avaliacao', 'avaliacao-respondida' => $avaliada]) aria-labelledby="titulo-avaliacao">
     @unless ($avaliada)
-        <form method="post" action="{{ route('faq.avaliar', $pergunta->slug) }}" data-avaliacao>
+        <form method="post" action="{{ route('faq.avaliar', $pergunta->slug) }}" data-avaliacao data-mensagem-erro="{{ __('Não foi possível registar a sua opinião. Tente novamente.') }}">
             @csrf
-            <h2 id="titulo-avaliacao">Esta resposta foi útil?</h2>
+            <h2 id="titulo-avaliacao">{{ __('Esta resposta foi útil?') }}</h2>
             <div class="avaliacao-botoes">
-                <button type="submit" name="util" value="1">{!! $polegar !!} Sim</button>
-                <button type="submit" name="util" value="0" class="avaliacao-nao">{!! $polegar !!} Não</button>
+                <button type="submit" name="util" value="1">{!! $polegar !!} {{ __('Sim') }}</button>
+                <button type="submit" name="util" value="0" class="avaliacao-nao">{!! $polegar !!} {{ __('Não') }}</button>
             </div>
         </form>
     @else
-        <h2 id="titulo-avaliacao" class="so-leitor">Esta resposta foi útil?</h2>
+        <h2 id="titulo-avaliacao" class="so-leitor">{{ __('Esta resposta foi útil?') }}</h2>
     @endunless
 
     <p class="avaliacao-estado" role="status">{{ $avaliada ? session('avaliacao.mensagem') : '' }}</p>
@@ -31,7 +31,7 @@
     {{-- Só depois de um "Não". Com JavaScript, é o avaliacao.js que retira o hidden. --}}
     @if ($servico?->temContactos())
         <div class="avaliacao-ajuda" data-avaliacao-ajuda {{ $mostrarAjuda ? '' : 'hidden' }}>
-            <p>Precisa de mais ajuda? Contacte <strong>{{ $servico->nome }}</strong>:</p>
+            <p>{{ __('Precisa de mais ajuda? Contacte') }} <strong>{{ $servico->traduzir('nome') }}</strong>:</p>
             <x-contactos-servico :servico="$servico" />
         </div>
     @endif

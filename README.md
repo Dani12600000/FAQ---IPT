@@ -22,13 +22,14 @@ A mesma pergunta pode estar em vários temas, o mesmo tema em várias categorias
 4. [Onde está cada coisa](#onde-está-cada-coisa)
 5. [Base de dados](#base-de-dados)
 6. [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa)
-7. [Site público](#site-público)
-8. [Backoffice](#backoffice)
-9. [API JSON](#api-json)
-10. [Testes](#testes)
-11. [Pôr em produção](#pôr-em-produção)
-12. [Personalizar o aspeto](#personalizar-o-aspeto)
-13. [Decisões e limitações conhecidas](#decisões-e-limitações-conhecidas)
+7. [Português e inglês](#português-e-inglês)
+8. [Site público](#site-público)
+9. [Backoffice](#backoffice)
+10. [API JSON](#api-json)
+11. [Testes](#testes)
+12. [Pôr em produção](#pôr-em-produção)
+13. [Personalizar o aspeto](#personalizar-o-aspeto)
+14. [Decisões e limitações conhecidas](#decisões-e-limitações-conhecidas)
 
 ## Tecnologias
 
@@ -148,18 +149,18 @@ tests/Feature/                  testes
 
 | Tabela | Campos principais |
 | --- | --- |
-| `servicos` | nome, slug (único), descricao, email, telefone, horario, pagina_url (contactos, opcionais), **ordem** (ordem na página inicial), ativo |
-| `categorias` | **servico_id** (responsável), nome, slug, descricao, ativo |
-| `temas` | **servico_id** (responsável), nome, slug, descricao, ativo |
-| `perguntas` | **servico_id** (responsável), origem_id e origem_versao (versão própria), pergunta, slug, resposta (HTML), resposta_texto (sem HTML, para a pesquisa), publicada, rever_ate (data de revisão, opcional) |
-| `pergunta_versoes` | pergunta_id, numero, pergunta, resposta, nota, user_id (autor), created_at |
-| `tipo_pessoas` | nome, slug (único), **ordem** (posição no seletor), ativo |
-| `pergunta_tipo_pessoa` | pergunta_id, tipo_pessoa_id, resposta (HTML), resposta_texto (sem HTML, para a pesquisa); o par pergunta/tipo é único |
+| `servicos` | nome, nome_en, slug (único), descricao, descricao_en, email, telefone, horario, horario_en, pagina_url (contactos, opcionais), **ordem** (ordem na página inicial), ativo |
+| `categorias` | **servico_id** (responsável), nome, nome_en, slug, descricao, descricao_en, ativo |
+| `temas` | **servico_id** (responsável), nome, nome_en, slug, descricao, descricao_en, ativo |
+| `perguntas` | **servico_id** (responsável), origem_id e origem_versao (versão própria), pergunta, pergunta_en, slug, resposta (HTML), resposta_texto (sem HTML, para a pesquisa), resposta_en, resposta_texto_en, publicada, rever_ate (data de revisão, opcional) |
+| `pergunta_versoes` | pergunta_id, numero, pergunta, resposta, pergunta_en, resposta_en, nota, user_id (autor), created_at |
+| `tipo_pessoas` | nome, nome_en, slug (único), **ordem** (posição no seletor), ativo |
+| `pergunta_tipo_pessoa` | pergunta_id, tipo_pessoa_id, resposta (HTML), resposta_texto (sem HTML, para a pesquisa), resposta_en, resposta_texto_en; o par pergunta/tipo é único |
 | `servico_user` | servico_id, user_id (serviços de cada editor) |
 | `servico_categoria` | servico_id, categoria_id, **ordem** (chave primária no par) |
 | `categoria_tema` | categoria_id, tema_id, **ordem** |
 | `tema_pergunta` | tema_id, pergunta_id, **ordem** |
-| `pesquisas` | termo, resultados, created_at |
+| `pesquisas` | termo, resultados, idioma (`pt` ou `en`), created_at |
 | `avaliacoes` | pergunta_id, util (sim/não), created_at |
 | `users` | campos do Laravel + papel (`admin` ou `editor`) |
 
@@ -184,6 +185,21 @@ Uma pergunta pode ter uma resposta diferente para cada tipo de pessoa (Aluno, Do
 - **A pesquisa** encontra também palavras que só existem numa resposta específica, porque `resposta_texto` é preenchida nessas respostas.
 - **Uma versão própria** da pergunta para outro serviço copia as respostas por tipo.
 - **A API** aceita `?tipo_pessoa=<slug>`, devolve a resposta correspondente e inclui sempre o mapa `respostas_por_tipo` (ver [API JSON](#api-json)).
+
+## Português e inglês
+
+O site e a API existem em português (a língua principal) e em inglês. O inglês é **opcional em cada campo**: o que não estiver traduzido aparece em português.
+
+- **Na base de dados**, cada texto traduzível tem uma coluna irmã com o sufixo `_en`: `nome_en`, `descricao_en`, `horario_en`, `pergunta_en`, `resposta_en` (e `resposta_texto_en`, preenchida automaticamente para a pesquisa). Os slugs (endereços) são os mesmos nas duas línguas.
+- **No código**, os modelos usam o trait `App\Models\Concerns\Traduzivel`. Nas vistas e na API escreve-se `$servico->traduzir('nome')` em vez de `$servico->nome`: devolve o texto na língua atual ou, sem tradução, em português.
+- **Escolher a língua:** `?lang=en` (ou `?lang=pt`) em qualquer endereço. No site, a escolha fica guardada na sessão (`App\Http\Middleware\DefinirIdioma`), e o cabeçalho tem o seletor **PT / EN**. Na API não há sessão: cada pedido indica `?lang=en`.
+- **Textos fixos da interface** ("Esta resposta foi útil?", "Pesquisar"...) passam por `__()` nas vistas. Em português aparecem tal como estão escritos; a tradução inglesa está em `lang/en.json`. Ao acrescentar um texto novo numa vista, acrescenta-se também a linha em `lang/en.json`.
+- **Resposta escolhida no site em inglês:** a do tipo de pessoa em inglês → a resposta geral em inglês → a do tipo em português → a geral em português. Quando a resposta aparece em português, o site mostra o aviso "This answer is not yet available in English" e marca o texto com `lang="pt-PT"` (para os leitores de ecrã o lerem com a pronúncia certa).
+- **No backoffice**, cada formulário tem uma secção **"Inglês"** (opcional). A lista de perguntas tem a coluna **Inglês** e o filtro **"Sem tradução em inglês"**. A pré-visualização e o histórico de versões mostram também o texto em inglês. O backoffice continua sempre em português.
+- **A pesquisa** procura nas duas línguas ao mesmo tempo, e o painel "Pesquisas sem resultados" mostra em que língua foi feita cada pesquisa.
+- **Motores de busca:** cada página tem `<link rel="alternate" hreflang>` para as duas línguas e o `sitemap.xml` inclui também os endereços com `?lang=en`.
+- **Desligar o inglês:** `FAQ_INGLES=false` no `.env` deixa o site e a API só em português e esconde a secção "Inglês" do backoffice, sem apagar as traduções.
+- **Acrescentar outra língua** (por exemplo, espanhol): colunas `_es` numa migração, `'es'` em `config/faq.php`, campos na `SeccaoIngles` (ou numa secção igual) e um `lang/es.json`.
 
 ## Site público
 
@@ -301,6 +317,7 @@ Notas para quem integrar:
 - **`resposta`** é HTML já limpo (sem scripts nem atributos de eventos) e pode ser inserido diretamente. **`resposta_texto`** é a mesma resposta sem HTML.
 - **Escolher o tipo de pessoa:** `GET /api/perguntas/{pergunta}`, `GET /api/servicos/{servico}` e `GET /api/pesquisa` aceitam `&tipo_pessoa={slug}` (por exemplo `&tipo_pessoa=aluno`). Nesse caso `resposta` e `resposta_texto` vêm da resposta desse tipo; sem o parâmetro, ou quando o tipo não tem resposta própria, vem a resposta geral (a de visitante).
 - **`respostas_por_tipo`** é um mapa com todas as respostas específicas disponíveis, indexado pelo slug do tipo. Serve para um site cliente montar o seu próprio seletor; o mapa não muda com o parâmetro `tipo_pessoa`.
+- **Inglês:** todos os pedidos aceitam `&lang=en`. Os nomes, descrições, perguntas e respostas vêm em inglês quando estão traduzidos e em português quando não estão. Cada pergunta tem o campo **`idioma`** (`en` ou `pt`), com a língua em que a resposta veio, e os campos `url` levam `?lang=en` para abrirem o site em inglês. Sem `lang`, tudo vem em português.
 - Na árvore, cada categoria, tema e pergunta tem um campo **`ordem`**: a posição dentro do pai.
 - **Filtrar a pesquisa por serviço:** `GET /api/pesquisa?q=...&servico=biblioteca` só devolve perguntas que aparecem nesse serviço (num tema ativo de uma categoria ativa do serviço). Sem `servico`, ou com o valor vazio, a pesquisa é global. Um slug desconhecido ou de um serviço inativo dá 404.
 - **Registo de pesquisas:** `GET /api/pesquisa` **só regista** a pesquisa nas estatísticas com `&registar=1`. Num widget com pesquisa enquanto se escreve, deve enviar-se `registar=1` só quando a pessoa submete ou pára de escrever.
@@ -332,7 +349,7 @@ Quem passa o limite recebe o erro `429 Too Many Requests`.
 php artisan test
 ```
 
-Cobrem, entre outros: a validação da cadeia de URLs, a ordem nas tabelas de ligação, a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, o "foi útil?", o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
+Cobrem, entre outros: a validação da cadeia de URLs, a ordem nas tabelas de ligação, a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, a versão em inglês (`IdiomaTest`), o "foi útil?", o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
 
 Os testes correm numa base **SQLite em memória** (ver `phpunit.xml`): são rápidos e não tocam no MySQL. **Atenção:** o SQLite não se comporta exatamente como o MySQL:
 
@@ -393,7 +410,7 @@ Resumo dos passos específicos deste projeto. O resto segue o [guia de deploymen
 
 - **Site público:** as cores e o tipo de letra são variáveis no topo de `public/css/site.css` (`--cor-primaria`, etc.). As cores atuais são provisórias, à espera do guia de identidade visual do IPT. Ao mudá-las, convém manter o contraste mínimo de 4,5:1. O seletor "Ver respostas para" está nas classes `.tipo-pessoa` do mesmo ficheiro.
 - **Backoffice:** nome e cor em `app/Providers/Filament/AdminPanelProvider.php`.
-- **Textos do site:** estão nas vistas Blade em `resources/views/`.
+- **Textos do site:** estão nas vistas Blade em `resources/views/`; a versão inglesa está em `lang/en.json`.
 
 ## Decisões e limitações conhecidas
 
@@ -406,13 +423,13 @@ Resumo dos passos específicos deste projeto. O resto segue o [guia de deploymen
 - **Juntar perguntas repetidas** escritas à parte por serviços diferentes (sem serem versão própria uma da outra) ainda não existe. "Voltar a usar a original" já faz isto para as versões próprias.
 - **Sem Sanctum:** a API é pública e só de leitura, por isso o `routes/api.php` foi registado à mão em `bootstrap/app.php`, sem o `php artisan install:api` (que instala o Sanctum).
 - **Cookies:** o site público usa só os cookies técnicos do Laravel (sessão e proteção CSRF dos formulários). Não há cookies de rastreio.
-- **Versão em inglês:** ainda não existe. Os textos da interface estão nas vistas e em `lang/pt/`, e a estrutura não impede acrescentar outra língua.
+- **Inglês em colunas `_en`, sem pacotes:** mais simples de ler e de consultar no MySQL Workbench do que colunas JSON (por exemplo, o pacote spatie/laravel-translatable), e não muda as colunas portuguesas que já existiam. A contrapartida é uma migração por cada língua nova.
+- **A língua vai no `?lang=`, não no caminho** (`/en/...`): as rotas e os slugs ficam iguais e a validação da cadeia de URLs não muda. Os slugs ficam em português também no site em inglês.
 - **Mensagens de commit:** formato [Conventional Commits](https://www.conventionalcommits.org/), em inglês.
 
 ### Questões em aberto
 
 - Que serviços entram na primeira versão, e se há perguntas reais para usar.
-- Se é preciso a versão em inglês desde o início.
 - A plataforma do site do IPT e a forma de integração (página própria, widget ou CMS).
 - As versões de PHP e MySQL no servidor do CIS (o Laravel 13 exige **PHP 8.3+**).
 - Onde alojar a prova de conceito.

@@ -12,6 +12,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 
 /**
  * Histórico do texto da pergunta e da resposta (as versões são criadas pelo modelo Pergunta).
@@ -62,6 +63,8 @@ class VersoesRelationManager extends RelationManager
                     ->modalContent(fn (PerguntaVersao $record): View => view('filament.pre-visualizacao-pergunta', [
                         'pergunta' => $record->pergunta,
                         'resposta' => $record->respostaSegura(),
+                        'perguntaEn' => $record->pergunta_en,
+                        'respostaEn' => Str::sanitizeHtml((string) $record->resposta_en),
                     ])),
                 Action::make('repor')
                     ->label('Repor')

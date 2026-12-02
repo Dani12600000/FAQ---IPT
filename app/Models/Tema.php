@@ -3,16 +3,18 @@
 namespace App\Models;
 
 use App\Models\Concerns\TemServicoResponsavel;
+use App\Models\Concerns\Traduzivel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-#[Fillable(['servico_id', 'nome', 'slug', 'descricao', 'ativo'])]
+#[Fillable(['servico_id', 'nome', 'nome_en', 'slug', 'descricao', 'descricao_en', 'ativo'])]
 class Tema extends Model
 {
     use TemServicoResponsavel;
+    use Traduzivel;
 
     /**
      * Categorias onde este tema aparece.

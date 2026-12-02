@@ -10,6 +10,15 @@ return [
     // a aparecer no site como perguntas normais.
     'versao_propria' => env('FAQ_VERSAO_PROPRIA', true),
 
+    // Línguas do site e da API. A primeira é a principal: está nas colunas sem sufixo
+    // (nome, pergunta, resposta...) e é usada sempre que falta uma tradução. As outras
+    // estão nas colunas com o sufixo da língua (nome_en, resposta_en...).
+    // Com FAQ_INGLES=false, o site e a API ficam só em português.
+    'idiomas' => array_values(array_filter([
+        'pt',
+        env('FAQ_INGLES', true) ? 'en' : null,
+    ])),
+
     // Durante quantos meses se guardam as pesquisas feitas no site (podem ter dados pessoais).
     'pesquisas_meses_a_guardar' => (int) env('PESQUISAS_MESES_A_GUARDAR', 12),
 

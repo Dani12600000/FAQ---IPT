@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
  */
 // O Laravel pluraliza em inglês ("pergunta_versaos"), por isso o nome da tabela é indicado aqui.
 #[Table('pergunta_versoes')]
-#[Fillable(['numero', 'pergunta', 'resposta', 'nota', 'user_id'])]
+#[Fillable(['numero', 'pergunta', 'resposta', 'pergunta_en', 'resposta_en', 'nota', 'user_id'])]
 class PerguntaVersao extends Model
 {
     /**

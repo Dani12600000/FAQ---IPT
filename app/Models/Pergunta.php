@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\TemServicoResponsavel;
+use App\Models\Concerns\Traduzivel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,21 +17,28 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-#[Fillable(['servico_id', 'pergunta', 'slug', 'resposta', 'publicada', 'rever_ate'])]
+#[Fillable(['servico_id', 'pergunta', 'pergunta_en', 'slug', 'resposta', 'resposta_en', 'publicada', 'rever_ate'])]
 class Pergunta extends Model
 {
     use TemServicoResponsavel;
+    use Traduzivel;
+
+    /**
+     * Texto guardado em cada versão do histórico.
+     */
+    public const CAMPOS_DE_TEXTO = ['pergunta', 'resposta', 'pergunta_en', 'resposta_en'];
 
     protected static function booted(): void
     {
-        // Guarda uma versão ao criar e sempre que o texto da pergunta ou da resposta muda.
-        // Mudar só o slug, o serviço ou o estado de publicação não cria versão.
+        // Guarda uma versão ao criar e sempre que o texto da pergunta ou da resposta muda
+        // (em português ou em inglês). Mudar só o slug, o serviço ou o estado de
+        // publicação não cria versão.
         static::created(function (self $pergunta): void {
             $pergunta->registarVersao();
         });
 
         static::updated(function (self $pergunta): void {
-            if ($pergunta->wasChanged(['pergunta', 'resposta'])) {
+            if ($pergunta->wasChanged(self::CAMPOS_DE_TEXTO)) {
                 $pergunta->registarVersao();
             }
         });
@@ -64,8 +72,7 @@ class Pergunta extends Model
     {
         return $this->versoes()->create([
             'numero' => $this->versoes()->max('numero') + 1,
-            'pergunta' => $this->pergunta,
-            'resposta' => $this->resposta,
+            ...$this->only(self::CAMPOS_DE_TEXTO),
             'nota' => $nota,
             'user_id' => auth()->id(),
         ]);
@@ -76,7 +83,7 @@ class Pergunta extends Model
      */
     public function reporVersao(PerguntaVersao $versao): void
     {
-        $this->fill(['pergunta' => $versao->pergunta, 'resposta' => $versao->resposta]);
+        $this->fill($versao->only(self::CAMPOS_DE_TEXTO));
         // Grava sem eventos, para registar a versão uma só vez e com a nota certa.
         $this->saveQuietly();
         $this->registarVersao("Reposição da versão {$versao->numero}");
@@ -119,10 +126,9 @@ class Pergunta extends Model
     {
         return DB::transaction(function () use ($servico): self {
             $copia = new self([
+                ...$this->only(self::CAMPOS_DE_TEXTO),
                 'servico_id' => $servico->id,
-                'pergunta' => $this->pergunta,
                 'slug' => static::slugLivre("{$this->slug}-{$servico->slug}"),
-                'resposta' => $this->resposta,
                 'publicada' => $this->publicada,
             ]);
             $copia->origem_id = $this->id;
@@ -135,6 +141,7 @@ class Pergunta extends Model
                 $copia->respostasPorTipo()->create([
                     'tipo_pessoa_id' => $resposta->tipo_pessoa_id,
                     'resposta' => $resposta->resposta,
+                    'resposta_en' => $resposta->resposta_en,
                 ]);
             }
 
@@ -160,7 +167,7 @@ class Pergunta extends Model
      */
     public function trazerAlteracoesDaOrigem(): void
     {
-        $this->fill(['pergunta' => $this->origem->pergunta, 'resposta' => $this->origem->resposta]);
+        $this->fill($this->origem->only(self::CAMPOS_DE_TEXTO));
         $this->origem_versao = $this->origem->versaoAtual();
         $this->saveQuietly();
         $this->registarVersao("Texto trazido da original (versão {$this->origem_versao})");
@@ -255,6 +262,32 @@ class Pergunta extends Model
         );
     }
 
+    /**
+     * A resposta em inglês é opcional. Fica vazia (null) quando o editor não tem texto,
+     * para o site usar a resposta em português em vez de uma resposta em branco.
+     */
+    protected function respostaEn(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $html): array => static::traducaoComTexto('resposta_en', $html),
+        );
+    }
+
+    /**
+     * Valores da coluna de uma resposta traduzida e da sua cópia sem HTML.
+     *
+     * @return array<string, ?string>
+     */
+    public static function traducaoComTexto(string $coluna, ?string $html): array
+    {
+        $texto = static::textoSemHtml((string) $html);
+
+        return [
+            $coluna => $texto === '' ? null : $html,
+            str_replace('resposta', 'resposta_texto', $coluna) => $texto === '' ? null : $texto,
+        ];
+    }
+
     public static function textoSemHtml(string $html): string
     {
         // O espaço antes de cada "<" evita colar palavras de parágrafos diferentes.
@@ -264,13 +297,14 @@ class Pergunta extends Model
     }
 
     /**
-     * Resposta pronta a mostrar no site, sem HTML perigoso (scripts, atributos de eventos...).
-     * Sem tipo escolhido, ou sem resposta para o tipo escolhido, usa a resposta geral
-     * (a resposta de visitante).
+     * Resposta pronta a mostrar no site, sem HTML perigoso (scripts, atributos de eventos...),
+     * na língua atual. Ver respostaPara() para a resposta escolhida.
      */
     public function respostaSegura(?TipoPessoa $tipo = null): string
     {
-        return Str::sanitizeHtml($this->respostaPara($tipo)->resposta);
+        $resposta = $this->respostaPara($tipo);
+
+        return Str::sanitizeHtml($resposta->traduzir('resposta', $this->idiomaDaResposta($tipo)));
     }
 
     /**
@@ -278,16 +312,42 @@ class Pergunta extends Model
      */
     public function respostaTexto(?TipoPessoa $tipo = null): string
     {
-        return (string) $this->respostaPara($tipo)->resposta_texto;
+        return (string) $this->respostaPara($tipo)->traduzir('resposta_texto', $this->idiomaDaResposta($tipo));
     }
 
+    /**
+     * Língua em que a resposta mostrada está escrita. É a língua atual, ou o português
+     * quando ainda não há tradução (o site avisa e marca o texto com lang="pt-PT").
+     */
+    public function idiomaDaResposta(?TipoPessoa $tipo = null): string
+    {
+        $idioma = app()->getLocale();
+
+        return $this->respostaPara($tipo)->temTraducao('resposta', $idioma) ? $idioma : static::idiomaPrincipal();
+    }
+
+    /**
+     * Resposta a mostrar:
+     *
+     * 1. a do tipo de pessoa escolhido, se existir na língua atual;
+     * 2. senão, a resposta geral (a de visitante), se existir na língua atual;
+     * 3. senão, em português: a do tipo escolhido ou, sem ela, a geral.
+     *
+     * Na língua principal (português) é simplesmente a do tipo escolhido ou a geral.
+     */
     private function respostaPara(?TipoPessoa $tipo): self|RespostaPorTipo
     {
-        if ($tipo === null) {
+        $doTipo = $tipo === null ? null : $this->respostasPorTipo->firstWhere('tipo_pessoa_id', $tipo->id);
+
+        if ($doTipo === null) {
             return $this;
         }
 
-        return $this->respostasPorTipo->firstWhere('tipo_pessoa_id', $tipo->id) ?? $this;
+        if ($doTipo->temTraducao('resposta') || ! $this->temTraducao('resposta')) {
+            return $doTipo;
+        }
+
+        return $this;
     }
 
     /**
@@ -368,6 +428,8 @@ class Pergunta extends Model
 
     /**
      * Perguntas que contêm todas as palavras do termo, na pergunta ou na resposta.
+     * Procura em todas as línguas, para quem escreve em português no site em inglês
+     * (ou o contrário) também encontrar o que procura.
      */
     #[Scope]
     protected function pesquisa(Builder $query, string $termo): void
@@ -377,8 +439,12 @@ class Pergunta extends Model
 
             $query->where(fn (Builder $q) => $q
                 ->where($q->qualifyColumn('pergunta'), 'like', $padrao)
+                ->orWhere($q->qualifyColumn('pergunta_en'), 'like', $padrao)
                 ->orWhere($q->qualifyColumn('resposta_texto'), 'like', $padrao)
-                ->orWhereHas('respostasPorTipo', fn (Builder $r) => $r->where('resposta_texto', 'like', $padrao)));
+                ->orWhere($q->qualifyColumn('resposta_texto_en'), 'like', $padrao)
+                ->orWhereHas('respostasPorTipo', fn (Builder $r) => $r
+                    ->where('resposta_texto', 'like', $padrao)
+                    ->orWhere('resposta_texto_en', 'like', $padrao)));
         }
     }
 

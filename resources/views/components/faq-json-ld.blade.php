@@ -2,6 +2,7 @@
     Marcação schema.org FAQPage (https://schema.org/FAQPage) para os motores de pesquisa.
     JSON_HEX_TAG troca "<" e ">" por < e >, para nenhum texto poder fechar o <script>.
 --}}
+@use('App\Support\Idioma')
 @props(['perguntas', 'tipo' => null])
 
 @php
@@ -10,8 +11,8 @@
         '@type' => 'FAQPage',
         'mainEntity' => $perguntas->map(fn ($pergunta) => [
             '@type' => 'Question',
-            'name' => $pergunta->pergunta,
-            'url' => route('faq.canonica', $pergunta->slug),
+            'name' => $pergunta->traduzir('pergunta'),
+            'url' => route('faq.canonica', [$pergunta->slug, ...Idioma::parametros()]),
             'acceptedAnswer' => [
                 '@type' => 'Answer',
                 'text' => $pergunta->respostaSegura($tipo),
