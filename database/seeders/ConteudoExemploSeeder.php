@@ -6,7 +6,7 @@ use App\Models\Categoria;
 use App\Models\Pergunta;
 use App\Models\Servico;
 use App\Models\Tema;
-use App\Models\TipoPessoa;
+// use App\Models\TipoPessoa; // VERSÃO 0
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -324,10 +324,12 @@ class ConteudoExemploSeeder extends Seeder
             ['nome' => $dados['nome'], 'descricao' => $dados['descricao'], 'ordem' => ++$ordem, 'ativo' => true, ...$this->ingles('servicos', $slug)],
         ));
 
-        $tipos = collect(self::TIPOS_PESSOA)->map(fn (array $dados, string $slug) => TipoPessoa::updateOrCreate(
-            ['slug' => $slug],
-            ['nome' => $dados['nome'], 'ordem' => $dados['ordem'], 'ativo' => true, ...$this->ingles('tipos', $slug)],
-        ));
+        // VERSÃO 0: respostas por tipo de pessoa desativadas a pedido do Dr. Joaquim Pombo.
+        // Para reativar, descomentar os blocos marcados com «VERSÃO 0».
+        // $tipos = collect(self::TIPOS_PESSOA)->map(fn (array $dados, string $slug) => TipoPessoa::updateOrCreate(
+        //     ['slug' => $slug],
+        //     ['nome' => $dados['nome'], 'ordem' => $dados['ordem'], 'ativo' => true, ...$this->ingles('tipos', $slug)],
+        // ));
 
         $responsaveis = $this->responsaveis();
         $servicoDe = fn (string $tipo, string $slug): ?int => $servicos->get($responsaveis[$tipo][$slug] ?? '')?->id;
@@ -343,18 +345,19 @@ class ConteudoExemploSeeder extends Seeder
             ],
         ));
 
-        // Exemplo de uma pergunta com respostas diferentes conforme o tipo de pessoa.
-        foreach (self::TIPOS_PESSOA as $slug => $dados) {
-            $nomeEn = self::INGLES['tipos'][$slug]['nome_en'];
-
-            $perguntas->get('quantos-livros-posso-requisitar')->respostasPorTipo()->updateOrCreate(
-                ['tipo_pessoa_id' => $tipos->get($slug)->id],
-                [
-                    'resposta' => "<p><strong>Resposta de exemplo para {$dados['nome']}:</strong> aqui ficará o número de obras e o prazo aplicáveis a este tipo de utilizador.</p>",
-                    'resposta_en' => "<p><strong>Example answer for {$nomeEn}:</strong> the number of items and the loan period for this type of user will go here.</p>",
-                ],
-            );
-        }
+        // VERSÃO 0: respostas por tipo de pessoa desativadas.
+        // // Exemplo de uma pergunta com respostas diferentes conforme o tipo de pessoa.
+        // foreach (self::TIPOS_PESSOA as $slug => $dados) {
+        //     $nomeEn = self::INGLES['tipos'][$slug]['nome_en'];
+        //
+        //     $perguntas->get('quantos-livros-posso-requisitar')->respostasPorTipo()->updateOrCreate(
+        //         ['tipo_pessoa_id' => $tipos->get($slug)->id],
+        //         [
+        //             'resposta' => "<p><strong>Resposta de exemplo para {$dados['nome']}:</strong> aqui ficará o número de obras e o prazo aplicáveis a este tipo de utilizador.</p>",
+        //             'resposta_en' => "<p><strong>Example answer for {$nomeEn}:</strong> the number of items and the loan period for this type of user will go here.</p>",
+        //         ],
+        //     );
+        // }
 
         $temas = collect(self::TEMAS)->map(function (array $dados, string $slug) use ($perguntas, $servicoDe) {
             $tema = Tema::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('temas', $slug), 'nome' => $dados['nome'], 'ativo' => true, ...$this->ingles('temas', $slug)]);

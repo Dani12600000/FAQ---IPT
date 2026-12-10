@@ -6,9 +6,9 @@ use App\Models\Categoria;
 use App\Models\Pergunta;
 use App\Models\Servico;
 use App\Models\Tema;
-use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+// use Illuminate\Http\RedirectResponse; // VERSÃO 0
+// use Illuminate\Http\Request; // VERSÃO 0
+// use Illuminate\Validation\Rule; // VERSÃO 0
 use Illuminate\View\View;
 
 /**
@@ -59,7 +59,7 @@ class FaqController extends Controller
             'servico' => $servico,
             'categoria' => $categoria,
             'tema' => $tema,
-            'perguntas' => $tema->perguntas()->publicadas()->with('respostasPorTipo')->get(),
+            'perguntas' => $tema->perguntas()->publicadas()->get(), // VERSÃO 0: ->with('respostasPorTipo')
         ]);
     }
 
@@ -69,7 +69,7 @@ class FaqController extends Controller
         $categoria = $this->categoriaDe($servico, $categoria);
         $tema = $this->temaDe($categoria, $tema);
         $pergunta = $this->perguntaDe($tema, $pergunta);
-        $pergunta->load('respostasPorTipo');
+        // VERSÃO 0: $pergunta->load('respostasPorTipo');
 
         // "Também aparece em": todos os caminhos menos o atual.
         $outrosCaminhos = $pergunta->caminhos()->reject(fn (array $caminho) => $caminho['servico']->is($servico)
@@ -84,27 +84,30 @@ class FaqController extends Controller
         ]);
     }
 
+    // VERSÃO 0: respostas por tipo de pessoa desativadas a pedido do Dr. Joaquim Pombo.
+    // Para reativar, descomentar todos os blocos marcados com «VERSÃO 0».
+    //
+    // /**
+    //  * Guarda o tipo de pessoa escolhido no site. Sem escolha, ou sem resposta para
+    //  * o tipo escolhido, aparece a resposta geral (a de visitante).
+    //  */
+    // public function escolherTipoPessoa(Request $request): RedirectResponse
+    // {
+    //     $tipo = (int) ($request->validate([
+    //         'tipo_pessoa' => ['nullable', 'integer', Rule::exists('tipo_pessoas', 'id')->where('ativo', true)],
+    //     ])['tipo_pessoa'] ?? 0);
+    //
+    //     session(['faq_tipo_pessoa' => $tipo ?: null]);
+    //
+    //     return back();
+    // }
+
     /**
      * URL canónico da pergunta (/p/{pergunta}), sem caminho.
      */
-    /**
-     * Guarda o tipo de pessoa escolhido no site. Sem escolha, ou sem resposta para
-     * o tipo escolhido, aparece a resposta geral (a de visitante).
-     */
-    public function escolherTipoPessoa(Request $request): RedirectResponse
-    {
-        $tipo = (int) ($request->validate([
-            'tipo_pessoa' => ['nullable', 'integer', Rule::exists('tipo_pessoas', 'id')->where('ativo', true)],
-        ])['tipo_pessoa'] ?? 0);
-
-        session(['faq_tipo_pessoa' => $tipo ?: null]);
-
-        return back();
-    }
-
     public function canonica(string $pergunta): View
     {
-        $pergunta = Pergunta::publicadas()->where('slug', $pergunta)->with('respostasPorTipo')->firstOrFail();
+        $pergunta = Pergunta::publicadas()->where('slug', $pergunta)->firstOrFail(); // VERSÃO 0: ->with('respostasPorTipo')
         $caminhos = $pergunta->caminhos();
 
         return view('faq.pergunta', [

@@ -2,6 +2,11 @@
 
 namespace App\Filament\Resources\TipoPessoas;
 
+// VERSÃO 0: respostas por tipo de pessoa desativadas a pedido do Dr. Joaquim Pombo.
+// Com a classe comentada, o Filament não a encontra e o menu «Conteúdo → Tipos de pessoa»
+// desaparece do backoffice. Para reativar, tirar o /* e o */ (e os outros blocos «VERSÃO 0»).
+
+/*
 use App\Filament\Resources\TipoPessoas\Pages\CreateTipoPessoa;
 use App\Filament\Resources\TipoPessoas\Pages\EditTipoPessoa;
 use App\Filament\Resources\TipoPessoas\Pages\ListTipoPessoas;
@@ -50,3 +55,4 @@ class TipoPessoaResource extends Resource
         ];
     }
 }
+*/

@@ -176,6 +176,8 @@ Regras:
 
 ## Respostas por tipo de pessoa
 
+> **Desativado na versão 0 (de testes), a pedido do Dr. Joaquim Pombo.** O código está comentado, não apagado: o seletor "Ver respostas para" no cabeçalho, a rota `POST /tipo-pessoa`, o menu e o bloco do backoffice, o parâmetro `tipo_pessoa` e o campo `respostas_por_tipo` da API, a pesquisa nessas respostas e os dados de exemplo. As tabelas e os modelos ficam, por isso não se perdem dados. Para reativar, procurar `VERSÃO 0` no projeto e descomentar cada bloco (os 4 testes desta funcionalidade estão marcados como ignorados com a mesma etiqueta). Enquanto estiver desativado, todos veem a resposta geral.
+
 Uma pergunta pode ter uma resposta diferente para cada tipo de pessoa (Aluno, Docente, Funcionário ou outros), além da resposta geral.
 
 - **Visitante não é um tipo.** A resposta geral da pergunta é a resposta de visitante. Aparece a quem não escolhe nada e serve de *fallback* quando o tipo escolhido não tem resposta própria. Por isso "Visitante" não existe na tabela `tipo_pessoas`.

@@ -47,6 +47,8 @@
                 </span>
             </a>
             <div class="cabecalho-acoes">
+                {{-- VERSÃO 0: seletor "Ver respostas para" (tipo de pessoa) desativado a pedido do
+                     Dr. Joaquim Pombo. Para reativar, descomentar todos os blocos marcados com «VERSÃO 0».
                 <form class="tipo-pessoa" method="POST" action="{{ route('faq.tipo-pessoa') }}">
                     @csrf
                     <svg class="tipo-pessoa-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -64,6 +66,7 @@
                     </span>
                     <noscript><button type="submit">{{ __('Aplicar') }}</button></noscript>
                 </form>
+                --}}
                 <a class="cabecalho-pesquisa" href="{{ route('faq.pesquisa') }}">{{ __('Pesquisar') }}</a>
 
                 {{-- Seletor de língua: ligações simples (?lang=), funcionam sem JavaScript. --}}

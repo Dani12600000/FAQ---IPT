@@ -23,14 +23,19 @@ class PerguntaResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // O tipo vem do mapa já carregado, para não fazer uma consulta por pergunta.
-        // Sem tipo indicado (ou sem resposta para ele), fica a resposta geral, que é
-        // a usada por quem não escolhe nada: o visitante.
-        $slug = $request->query('tipo_pessoa');
-        $ativas = $this->relationLoaded('respostasPorTipo') ? $this->respostasAtivas() : collect();
-        $tipo = filled($slug)
-            ? $ativas->first(fn (RespostaPorTipo $resposta): bool => $resposta->tipo->slug === $slug)?->tipo
-            : null;
+        // VERSÃO 0: respostas por tipo de pessoa desativadas a pedido do Dr. Joaquim Pombo.
+        // A API ignora ?tipo_pessoa= e devolve sempre a resposta geral. Para reativar,
+        // descomentar os blocos marcados com «VERSÃO 0» e apagar a linha «$tipo = null».
+        //
+        // // O tipo vem do mapa já carregado, para não fazer uma consulta por pergunta.
+        // // Sem tipo indicado (ou sem resposta para ele), fica a resposta geral, que é
+        // // a usada por quem não escolhe nada: o visitante.
+        // $slug = $request->query('tipo_pessoa');
+        // $ativas = $this->relationLoaded('respostasPorTipo') ? $this->respostasAtivas() : collect();
+        // $tipo = filled($slug)
+        //     ? $ativas->first(fn (RespostaPorTipo $resposta): bool => $resposta->tipo->slug === $slug)?->tipo
+        //     : null;
+        $tipo = null;
 
         return [
             'slug' => $this->slug,
@@ -39,13 +44,14 @@ class PerguntaResource extends JsonResource
             'resposta_texto' => $this->respostaTexto($tipo),
             // Língua em que a resposta está: a pedida (?lang=) ou "pt" quando ainda não há tradução.
             'idioma' => $this->idiomaDaResposta($tipo),
-            // Respostas específicas, indexadas pelo slug do tipo de pessoa.
-            'respostas_por_tipo' => $this->whenLoaded('respostasPorTipo', fn () => $this->respostasAtivas()
-                ->mapWithKeys(fn (RespostaPorTipo $resposta): array => [$resposta->tipo->slug => [
-                    'resposta' => $resposta->respostaSegura(),
-                    'resposta_texto' => $resposta->resposta_texto,
-                ]])
-                ->all()),
+            // VERSÃO 0: mapa respostas_por_tipo desativado.
+            // // Respostas específicas, indexadas pelo slug do tipo de pessoa.
+            // 'respostas_por_tipo' => $this->whenLoaded('respostasPorTipo', fn () => $this->respostasAtivas()
+            //     ->mapWithKeys(fn (RespostaPorTipo $resposta): array => [$resposta->tipo->slug => [
+            //         'resposta' => $resposta->respostaSegura(),
+            //         'resposta_texto' => $resposta->resposta_texto,
+            //     ]])
+            //     ->all()),
             'url' => route('faq.canonica', [$this->slug, ...Idioma::parametros()]),
             // Data da última alteração do texto da pergunta ou da resposta (ISO 8601).
             'atualizado_em' => $this->ultimaVersao?->created_at->toIso8601String(),

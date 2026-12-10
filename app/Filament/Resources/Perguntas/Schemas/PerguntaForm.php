@@ -7,11 +7,11 @@ use App\Filament\Forms\CampoServicoResponsavel;
 use App\Filament\Forms\SeccaoIngles;
 use App\Models\Pergunta;
 use App\Models\Tema;
-use App\Models\TipoPessoa;
+// use App\Models\TipoPessoa; // VERSÃO 0
 use App\Services\PerguntasSemelhantes;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Repeater;
+// use Filament\Forms\Components\Repeater; // VERSÃO 0
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -58,32 +58,34 @@ class PerguntaForm
                     SeccaoIngles::resposta(),
                 ])
                     ->hidden($usaExistente),
-                Repeater::make('respostasPorTipo')
-                    ->label('Respostas por tipo de pessoa')
-                    ->helperText('Sem respostas específicas, a resposta geral acima é usada para todos.')
-                    ->relationship()
-                    ->schema([
-                        Select::make('tipo_pessoa_id')
-                            ->label('Tipo de pessoa')
-                            ->options(fn (): Collection => TipoPessoa::ativas()->orderBy('ordem')->orderBy('nome')->pluck('nome', 'id'))
-                            ->required()
-                            ->distinct()
-                            ->searchable()
-                            ->preload(),
-                        RichEditor::make('resposta')
-                            ->label('Resposta')
-                            ->required()
-                            ->toolbarButtons(SeccaoIngles::BOTOES_EDITOR)
-                            ->columnSpanFull(),
-                        SeccaoIngles::resposta()
-                            ->helperText('Opcional. Sem ela, o site em inglês mostra a resposta geral em inglês ou, se também não existir, esta em português.')
-                            ->visible(fn (): bool => in_array('en', config('faq.idiomas'), true)),
-                    ])
-                    ->defaultItems(0)
-                    ->addActionLabel('Adicionar tipo de pessoa')
-                    ->columns(2)
-                    ->columnSpanFull()
-                    ->hidden($usaExistente),
+                // VERSÃO 0: respostas por tipo de pessoa desativadas a pedido do Dr. Joaquim Pombo.
+                // Para reativar, descomentar todos os blocos marcados com «VERSÃO 0».
+                // Repeater::make('respostasPorTipo')
+                //     ->label('Respostas por tipo de pessoa')
+                //     ->helperText('Sem respostas específicas, a resposta geral acima é usada para todos.')
+                //     ->relationship()
+                //     ->schema([
+                //         Select::make('tipo_pessoa_id')
+                //             ->label('Tipo de pessoa')
+                //             ->options(fn (): Collection => TipoPessoa::ativas()->orderBy('ordem')->orderBy('nome')->pluck('nome', 'id'))
+                //             ->required()
+                //             ->distinct()
+                //             ->searchable()
+                //             ->preload(),
+                //         RichEditor::make('resposta')
+                //             ->label('Resposta')
+                //             ->required()
+                //             ->toolbarButtons(SeccaoIngles::BOTOES_EDITOR)
+                //             ->columnSpanFull(),
+                //         SeccaoIngles::resposta()
+                //             ->helperText('Opcional. Sem ela, o site em inglês mostra a resposta geral em inglês ou, se também não existir, esta em português.')
+                //             ->visible(fn (): bool => in_array('en', config('faq.idiomas'), true)),
+                //     ])
+                //     ->defaultItems(0)
+                //     ->addActionLabel('Adicionar tipo de pessoa')
+                //     ->columns(2)
+                //     ->columnSpanFull()
+                //     ->hidden($usaExistente),
                 CampoServicoResponsavel::make()
                     ->hidden($usaExistente),
                 CampoServicoResponsavel::ligacoes('temas', 'nome', 'Aparece nos temas', 'os temas')

@@ -2,7 +2,7 @@
 
 namespace App\Providers;
 
-use App\Models\TipoPessoa;
+// use App\Models\TipoPessoa; // VERSÃO 0
 use Dedoc\Scramble\Scramble;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -48,16 +48,25 @@ class AppServiceProvider extends ServiceProvider
             ->defaultDateDisplayFormat('d/m/Y')
             ->defaultDateTimeDisplayFormat('d/m/Y H:i'));
 
-        // Sem escolha, a resposta é a geral (a de visitante). Um tipo sem resposta
-        // própria também cai nessa resposta base.
-        View::composer(['faq.*', 'components.layout'], function (ViewContract $view): void {
-            $tipos = TipoPessoa::ativas()->orderBy('ordem')->orderBy('nome')->get();
-            $id = session('faq_tipo_pessoa');
+        // VERSÃO 0: respostas por tipo de pessoa desativadas a pedido do Dr. Joaquim Pombo.
+        // Para reativar, descomentar este bloco (e o «use» lá em cima) e apagar o de baixo.
+        //
+        // // Sem escolha, a resposta é a geral (a de visitante). Um tipo sem resposta
+        // // própria também cai nessa resposta base.
+        // View::composer(['faq.*', 'components.layout'], function (ViewContract $view): void {
+        //     $tipos = TipoPessoa::ativas()->orderBy('ordem')->orderBy('nome')->get();
+        //     $id = session('faq_tipo_pessoa');
+        //
+        //     $view->with([
+        //         'tiposPessoa' => $tipos,
+        //         'tipoPessoa' => $id ? $tipos->firstWhere('id', $id) : null,
+        //     ]);
+        // });
 
-            $view->with([
-                'tiposPessoa' => $tipos,
-                'tipoPessoa' => $id ? $tipos->firstWhere('id', $id) : null,
-            ]);
-        });
+        // Enquanto estiver desativado, todas as páginas mostram a resposta geral.
+        View::composer(['faq.*', 'components.layout'], fn (ViewContract $view) => $view->with([
+            'tiposPessoa' => collect(),
+            'tipoPessoa' => null,
+        ]));
     }
 }

@@ -126,6 +126,9 @@ class IdiomaTest extends TestCase
 
     public function test_a_resposta_do_tipo_de_pessoa_em_ingles_tem_prioridade(): void
     {
+        // VERSÃO 0: respostas por tipo de pessoa desativadas (ver «VERSÃO 0» no código).
+        $this->markTestSkipped('Versão 0: respostas por tipo de pessoa desativadas.');
+
         $aluno = TipoPessoa::create(['nome' => 'Aluno', 'nome_en' => 'Student', 'slug' => 'aluno']);
         $docente = TipoPessoa::create(['nome' => 'Docente', 'slug' => 'docente']);
 

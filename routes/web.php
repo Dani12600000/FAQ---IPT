@@ -25,7 +25,8 @@ Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 
 Route::get('/', [FaqController::class, 'inicio'])->name('faq.inicio');
 Route::get('/pesquisa', PesquisaController::class)->name('faq.pesquisa');
-Route::post('/tipo-pessoa', [FaqController::class, 'escolherTipoPessoa'])->name('faq.tipo-pessoa');
+// VERSÃO 0: respostas por tipo de pessoa desativadas (ver FaqController::escolherTipoPessoa).
+// Route::post('/tipo-pessoa',[FaqController::class, 'escolherTipoPessoa'])->name('faq.tipo-pessoa');
 Route::get('/p/{pergunta}', [FaqController::class, 'canonica'])->name('faq.canonica');
 Route::post('/p/{pergunta}/avaliacao', AvaliacaoController::class)
     ->middleware('throttle:avaliacoes') // limite por IP, ver config/faq.php

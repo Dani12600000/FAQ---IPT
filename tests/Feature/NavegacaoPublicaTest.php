@@ -163,6 +163,9 @@ class NavegacaoPublicaTest extends TestCase
 
     public function test_a_resposta_muda_conforme_o_tipo_de_pessoa_escolhido(): void
     {
+        // VERSÃO 0: respostas por tipo de pessoa desativadas (ver «VERSÃO 0» no código).
+        $this->markTestSkipped('Versão 0: respostas por tipo de pessoa desativadas.');
+
         $estudante = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
         $docente = TipoPessoa::create(['nome' => 'Docente', 'slug' => 'docente']);
 

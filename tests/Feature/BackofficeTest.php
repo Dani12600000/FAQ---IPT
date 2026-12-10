@@ -87,6 +87,9 @@ class BackofficeTest extends TestCase
 
     public function test_o_backoffice_gere_tipos_de_pessoa_e_respostas_por_tipo(): void
     {
+        // VERSÃO 0: respostas por tipo de pessoa desativadas (ver «VERSÃO 0» no código).
+        $this->markTestSkipped('Versão 0: respostas por tipo de pessoa desativadas.');
+
         [, , , $pergunta] = $this->conteudoLigado();
         $tipo = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
         $this->actingAs(User::factory()->admin()->create());

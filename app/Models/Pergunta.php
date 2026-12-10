@@ -441,10 +441,12 @@ class Pergunta extends Model
                 ->where($q->qualifyColumn('pergunta'), 'like', $padrao)
                 ->orWhere($q->qualifyColumn('pergunta_en'), 'like', $padrao)
                 ->orWhere($q->qualifyColumn('resposta_texto'), 'like', $padrao)
-                ->orWhere($q->qualifyColumn('resposta_texto_en'), 'like', $padrao)
-                ->orWhereHas('respostasPorTipo', fn (Builder $r) => $r
-                    ->where('resposta_texto', 'like', $padrao)
-                    ->orWhere('resposta_texto_en', 'like', $padrao)));
+                ->orWhere($q->qualifyColumn('resposta_texto_en'), 'like', $padrao));
+                // VERSÃO 0: respostas por tipo de pessoa desativadas, por isso a pesquisa
+                // não procura no texto delas (não aparecem no site).
+                // ->orWhereHas('respostasPorTipo', fn (Builder $r) => $r
+                //     ->where('resposta_texto', 'like', $padrao)
+                //     ->orWhere('resposta_texto_en', 'like', $padrao)));
         }
     }
 

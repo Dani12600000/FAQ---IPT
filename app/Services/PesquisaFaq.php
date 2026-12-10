@@ -61,7 +61,7 @@ class PesquisaFaq
 
         return $query
             ->pesquisa($termo)
-            ->with(['ultimaVersao', 'respostasPorTipo.tipo'])
+            ->with(['ultimaVersao']) // VERSÃO 0: 'respostasPorTipo.tipo'
             ->get()
             ->sortByDesc(fn (Pergunta $pergunta) => collect($palavras)
                 ->filter(fn (string $palavra) => Str::contains(Str::ascii(mb_strtolower($pergunta->traduzir('pergunta'))), $palavra))

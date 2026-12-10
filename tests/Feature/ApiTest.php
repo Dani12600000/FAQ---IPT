@@ -92,6 +92,9 @@ class ApiTest extends TestCase
 
     public function test_a_api_inclui_e_pesquisa_respostas_por_tipo_de_pessoa(): void
     {
+        // VERSÃO 0: respostas por tipo de pessoa desativadas (ver «VERSÃO 0» no código).
+        $this->markTestSkipped('Versão 0: respostas por tipo de pessoa desativadas.');
+
         $tipo = TipoPessoa::create(['nome' => 'Estudante', 'slug' => 'estudante']);
         $inativo = TipoPessoa::create(['nome' => 'Antigo', 'slug' => 'antigo', 'ativo' => false]);
         $pergunta = Pergunta::firstWhere('slug', 'como-renovo');

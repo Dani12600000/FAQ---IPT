@@ -279,13 +279,14 @@ main:focus {
     font-size: 0.95rem;
 }
 
-/* Escolha do tipo de pessoa a quem as respostas se destinam. */
-
 .cabecalho-acoes {
     display: flex;
     align-items: center;
     gap: 0.6rem;
 }
+
+/* VERSÃO 0: seletor do tipo de pessoa desativado (ver components/layout.blade.php).
+   Escolha do tipo de pessoa a quem as respostas se destinam.
 
 .tipo-pessoa {
     display: inline-flex;
@@ -318,7 +319,7 @@ main:focus {
     align-items: center;
 }
 
-/* Seta desenhada com CSS, para o select manter o aspeto de etiqueta. */
+(Seta desenhada com CSS, para o select manter o aspeto de etiqueta.)
 .tipo-pessoa-campo::after {
     content: "";
     position: absolute;
@@ -358,6 +359,7 @@ main:focus {
     font: inherit;
     cursor: pointer;
 }
+*/
 
 /* Faixa de topo de cada página: caminho, título e introdução. */
 
@@ -1051,6 +1053,7 @@ main:focus {
         padding: 0.45rem 0.7rem;
     }
 
+    /* VERSÃO 0: seletor do tipo de pessoa desativado.
     .tipo-pessoa {
         padding-left: 0.55rem;
     }
@@ -1058,6 +1061,7 @@ main:focus {
     .tipo-pessoa select {
         min-width: 5.5rem;
     }
+    */
 
     .idiomas a {
         padding: 0.45rem 0.5rem;
