@@ -56,6 +56,7 @@ body {
     line-height: 1.6;
     color: var(--cor-texto);
     background: var(--cor-fundo);
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -219,14 +220,8 @@ main:focus {
     transition: background var(--transicao), border-color var(--transicao);
 }
 
-/* Lupa desenhada só com CSS (não é lida pelos leitores de ecrã). */
-.cabecalho-pesquisa::before {
-    content: "";
-    width: 0.7rem;
-    height: 0.7rem;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-    box-shadow: 3px 3px 0 -1px currentColor;
+.lupa {
+    flex: none;
 }
 
 .cabecalho-pesquisa:hover {
@@ -410,7 +405,7 @@ main:focus {
 }
 
 .topo-destaque .breadcrumb ol,
-.topo-destaque .breadcrumb li + li::before,
+.topo-destaque .breadcrumb li:not(:last-child)::after,
 .topo-destaque .breadcrumb [aria-current="page"] {
     color: #dbe7ed;
 }
@@ -428,7 +423,13 @@ main:focus {
     color: var(--cor-texto-suave);
 }
 
-.breadcrumb li + li::before {
+.breadcrumb li {
+    display: flex;
+    align-items: center;
+}
+
+/* O separador fica no fim de cada item, para nunca começar uma linha. */
+.breadcrumb li:not(:last-child)::after {
     content: "›";
     margin: 0 0.5rem;
     color: var(--cor-texto-suave);
@@ -590,6 +591,11 @@ main:focus {
     color: #fff;
     cursor: pointer;
     transition: background var(--transicao);
+}
+
+/* Em ecrãs grandes o botão tem só texto; em pequenos, só a lupa. */
+.pesquisa button .lupa {
+    display: none;
 }
 
 .pesquisa button:hover {
@@ -786,6 +792,11 @@ main:focus {
     margin-top: 0.3rem;
 }
 
+.resposta img {
+    max-width: 100%;
+    height: auto;
+}
+
 .resposta li::marker {
     color: var(--cor-primaria);
 }
@@ -794,6 +805,7 @@ main:focus {
 
 .pergunta-grelha {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
     align-items: start;
 }
@@ -1298,33 +1310,96 @@ main:focus {
     color: var(--cor-texto);
 }
 
-/* Ecrãs pequenos */
+/* Ecrãs pequenos (telemóvel). Os botões e ligações principais têm pelo menos 2.75rem (44px) de altura. */
 
 @media (max-width: 36rem) {
+    .contentor {
+        padding-right: 1rem;
+        padding-left: 1rem;
+    }
+
+    .corpo {
+        padding-top: 1.5rem;
+        padding-bottom: 2.5rem;
+    }
+
+    h1 {
+        font-size: 1.625rem;
+        margin: 0.5rem 0;
+        text-wrap: balance;
+    }
+
+    h2 {
+        font-size: 1.125rem;
+        margin-bottom: 0.75rem;
+    }
+
+    /* Textos que só os leitores de ecrã precisam, porque no telemóvel há um ícone ou
+       um título que já diz o mesmo (mesmas regras de .so-leitor). */
+    .cabecalho-pesquisa span,
+    .pesquisa button span,
+    .breadcrumb li:last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+
+    /* Cabeçalho: tudo numa linha (nome, lupa e língua). */
+
+    .cabecalho-linha {
+        gap: 0.75rem;
+        min-height: 4rem;
+    }
+
+    .marca {
+        gap: 0.625rem;
+        min-width: 0;
+    }
+
+    .marca-sigla {
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        font-size: 0.875rem;
+    }
+
+    .marca-nome {
+        font-size: 1rem;
+        line-height: 1.15;
+        text-wrap: balance;
+    }
+
     .marca-instituicao {
         display: none;
     }
 
-    /* O nome do site numa linha e as ações (tipo de pessoa, pesquisa, língua) na seguinte. */
-    .cabecalho-linha {
-        flex-wrap: wrap;
-        row-gap: 0.6rem;
-        padding: 0.75rem 0;
-    }
-
     .cabecalho-acoes {
-        width: 100%;
-    }
-
-    .cabecalho-acoes .idiomas {
-        margin-left: auto;
+        flex: none;
+        gap: 0.5rem;
     }
 
     .cabecalho-pesquisa {
-        padding: 0.45rem 0.7rem;
+        position: relative;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
     }
 
-    /* VERSÃO 0: seletor do tipo de pessoa desativado.
+    .idiomas a {
+        display: grid;
+        place-items: center;
+        min-width: 2.5rem;
+        height: 2.625rem;
+        padding: 0 0.5rem;
+    }
+
+    /* VERSÃO 0: seletor do tipo de pessoa desativado. Ao reativar, confirmar se ainda
+       cabe numa linha com a lupa e a língua.
     .tipo-pessoa {
         padding-left: 0.55rem;
     }
@@ -1334,18 +1409,199 @@ main:focus {
     }
     */
 
-    .idiomas a {
-        padding: 0.45rem 0.5rem;
+    /* Faixa de topo */
+
+    .topo {
+        padding: 0.75rem 0 1.25rem;
     }
 
-    .corpo {
-        padding-top: 2rem;
+    .topo-destaque {
+        padding: 1.5rem 0 1.75rem;
     }
-}
 
-@media (max-width: 22rem) {
+    .topo-destaque h1 {
+        margin-top: 0;
+        font-size: 1.75rem;
+    }
+
+    .introducao {
+        font-size: 1.0625rem;
+        line-height: 1.5;
+    }
+
+    /* Caminho: a página atual não se repete, porque o título está logo por baixo.
+       Na página inicial não sobra nada, por isso não ocupa espaço. */
+
+    .breadcrumb {
+        position: relative;
+    }
+
+    .breadcrumb a {
+        padding: 0.15rem 0;
+    }
+
+    .breadcrumb li:nth-last-child(2)::after {
+        content: none;
+    }
+
+    /* Serviços, categorias e temas: uma lista única com linhas, em vez de cartões soltos. */
+
+    .cartoes {
+        gap: 0;
+        border: 1px solid var(--cor-borda);
+        border-radius: var(--raio);
+        box-shadow: var(--sombra);
+        overflow: hidden;
+    }
+
+    .cartoes li + li {
+        border-top: 1px solid var(--cor-borda);
+    }
+
+    .cartao {
+        justify-content: center;
+        min-height: 3.5rem;
+        padding: 0.8rem 2.75rem 0.8rem 1rem;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        line-height: 1.4;
+    }
+
+    .cartao:hover {
+        box-shadow: none;
+        transform: none;
+    }
+
+    .cartao:active {
+        background: var(--cor-primaria-clara);
+    }
+
+    .cartao:focus-visible {
+        outline-offset: -3px;
+    }
+
+    .cartao::after,
+    .cartao:hover::after {
+        right: 1.15rem;
+    }
+
+    .cartao-titulo {
+        font-size: 1.0625rem;
+    }
+
+    .cartao-texto {
+        margin-top: 0.1rem;
+        font-size: 0.9375rem;
+    }
+
+    /* Pesquisa */
+
+    .topo-destaque .pesquisa {
+        margin-top: 1.25rem;
+    }
+
     .pesquisa-linha {
+        gap: 0.25rem;
+        padding: 0.3rem;
+    }
+
+    .pesquisa button {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+    }
+
+    .pesquisa button .lupa {
+        display: block;
+    }
+
+    .topo-destaque .resultados > div {
+        padding: 0.9rem;
+    }
+
+    .resultado {
+        padding: 0.75rem 0.9rem;
+        line-height: 1.45;
+    }
+
+    /* Acordeão de perguntas */
+
+    .acordeao {
+        gap: 0.625rem;
+    }
+
+    .acordeao summary {
+        padding: 0.9rem 2.75rem 0.9rem 1rem;
+        line-height: 1.4;
+    }
+
+    .acordeao summary::after {
+        right: 1.15rem;
+    }
+
+    .acordeao-corpo {
+        padding: 0.25rem 1rem 0.9rem;
+    }
+
+    .resposta ul,
+    .resposta ol {
+        padding-left: 1.25rem;
+    }
+
+    /* Página da pergunta */
+
+    .pergunta .resposta {
+        font-size: 1.0625rem;
+    }
+
+    .servico-contactos,
+    .avaliacao {
+        margin-top: 1.75rem;
+    }
+
+    .avaliacao,
+    .tambem {
+        padding: 1rem;
+    }
+
+    /* Botões a toda a largura, fáceis de carregar com o polegar. */
+
+    .avaliacao-botoes {
+        width: 100%;
+    }
+
+    .avaliacao-botoes button {
+        flex: 1;
+        min-height: 2.75rem;
+    }
+
+    .avaliacao-motivos label {
+        width: 100%;
+    }
+
+    .avaliacao-motivos span {
+        padding: 0.6rem 0.9rem;
+        border-radius: var(--raio-pequeno);
+        line-height: 1.45;
+    }
+
+    .avaliacao-motivos input:checked + span {
+        transform: none;
+    }
+
+    .avaliacao-acoes {
         flex-direction: column;
+        align-items: stretch;
+    }
+
+    .avaliacao-enviar,
+    .avaliacao-saltar {
+        min-height: 2.75rem;
     }
 }
 

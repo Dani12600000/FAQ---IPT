@@ -17,7 +17,7 @@
             aria-controls="resultados-pesquisa"
             data-pesquisa-ao-vivo
         >
-        <button type="submit">{{ __('Pesquisar') }}</button>
+        <button type="submit"><x-lupa /> <span>{{ __('Pesquisar') }}</span></button>
     </div>
     <p id="q-ajuda" class="ajuda">{{ __('Por exemplo: propinas, matrícula, residência.') }}</p>
 </form>

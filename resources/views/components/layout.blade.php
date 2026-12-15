@@ -19,6 +19,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{-- Cor da barra do browser no telemóvel: a mesma do cabeçalho (--cor-primaria-escura em site.css). --}}
+    <meta name="theme-color" content="#083a50">
     <title>{{ $titulo }} — {{ __('Perguntas frequentes do IPT') }}</title>
     <meta name="description" content="{{ $descricao ?? __('Respostas às perguntas mais frequentes sobre os serviços do Instituto Politécnico de Tomar.') }}">
     @if ($canonico)
@@ -67,7 +69,7 @@
                     <noscript><button type="submit">{{ __('Aplicar') }}</button></noscript>
                 </form>
                 --}}
-                <a class="cabecalho-pesquisa" href="{{ route('faq.pesquisa') }}">{{ __('Pesquisar') }}</a>
+                <a class="cabecalho-pesquisa" href="{{ route('faq.pesquisa') }}"><x-lupa /> <span>{{ __('Pesquisar') }}</span></a>
 
                 {{-- Seletor de língua: ligações simples (?lang=), funcionam sem JavaScript. --}}
                 @if (count(Idioma::disponiveis()) > 1)
