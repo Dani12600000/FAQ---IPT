@@ -68,7 +68,7 @@ DB_PASSWORD=   # o Daniel preenche
 | `categoria_tema` | categoria_id, tema_id, ordem — chave única no par |
 | `tema_pergunta` | tema_id, pergunta_id, ordem — chave única no par |
 | `pesquisas` | id, termo, resultados (int), created_at |
-| `avaliacoes` | id, pergunta_id, util (bool), created_at |
+| `avaliacoes` | id, pergunta_id, util (bool), motivo (nullable), comentario (nullable, 500), tratada_em (nullable), created_at |
 | `users` | padrão do Laravel + `papel` (admin, editor) |
 
 Regras:
@@ -96,19 +96,22 @@ Rotas (o URL guarda o caminho por onde a pessoa chegou):
 - A página da pergunta tem `<link rel="canonical">` para `/p/{pergunta}`.
 - Breadcrumb em todas as páginas.
 - **"Também aparece em":** os outros caminhos onde a pergunta está.
-- **"Esta resposta foi útil?"** (sim/não) → grava em `avaliacoes`, sem contas e sem cookies de rastreio.
+- **"Esta resposta foi útil?"** (sim/não) → grava em `avaliacoes`, sem contas e sem cookies de rastreio. Depois de um "Não", pergunta o que se pode melhorar (motivo e sugestão, opcionais). Estrelas por avaliar, contadas só no `localStorage` (pedido do Daniel a 15 dez 2026).
 - **Pesquisa global** em pergunta + resposta (texto sem HTML), com resultados enquanto se escreve (debounce). Cada pesquisa grava em `pesquisas` com o número de resultados.
 - Marcação **schema.org FAQPage** (JSON-LD) nas páginas de tema e de pergunta.
 - Acessível (teclado, leitor de ecrã, contraste) e responsivo.
 - Todo o texto da interface em **português de Portugal**.
 
-## API JSON (só leitura)
+## API JSON (leitura + feedback)
 
 ```
 GET /api/servicos
 GET /api/servicos/{servico}            árvore completa: categorias → temas → perguntas
 GET /api/perguntas/{pergunta}
 GET /api/pesquisa?q=&servico=       filtro opcional pelo serviço onde a pergunta aparece
+GET /api/avaliacoes/motivos
+POST /api/perguntas/{pergunta}/avaliacoes     util, motivo e comentario
+PATCH /api/avaliacoes/{avaliacao}             2.º passo, só com o URL assinado recebido em completar_url
 ```
 
 - Usar API Resources do Laravel.
@@ -126,6 +129,7 @@ GET /api/pesquisa?q=&servico=       filtro opcional pelo serviço onde a pergunt
 - Painel com:
   - pesquisas sem resultados (o que falta no FAQ);
   - perguntas mais e menos úteis;
+  - sugestões para melhorar respostas, por tratar;
   - perguntas sem tema.
 - Papéis: **admin** gere tudo, incluindo utilizadores; **editor** gere conteúdo.
 - Interface do Filament em português.

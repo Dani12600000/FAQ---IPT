@@ -9,6 +9,7 @@ use App\Filament\Widgets\PerguntasMenosUteis;
 use App\Filament\Widgets\PerguntasSemTema;
 use App\Filament\Widgets\PesquisasSemResultados;
 use App\Filament\Widgets\RespostasARever;
+use App\Filament\Widgets\SugestoesPorTratar;
 use App\Models\Pergunta;
 use App\Models\Pesquisa;
 use App\Models\Servico;
@@ -39,6 +40,7 @@ class PainelBackofficeTest extends TestCase
             ->assertSeeLivewire(PesquisasSemResultados::class)
             ->assertSeeLivewire(PerguntasMaisUteis::class)
             ->assertSeeLivewire(PerguntasMenosUteis::class)
+            ->assertSeeLivewire(SugestoesPorTratar::class)
             ->assertSeeLivewire(PerguntasSemTema::class)
             ->assertSeeLivewire(RespostasARever::class);
     }
@@ -69,6 +71,37 @@ class PainelBackofficeTest extends TestCase
         Livewire::test(PerguntasMenosUteis::class)
             ->assertSeeInOrder([$ma->pergunta, $boa->pergunta])
             ->assertDontSee($semAvaliacoes->pergunta);
+    }
+
+    public function test_mostra_as_sugestoes_ate_serem_tratadas(): void
+    {
+        $pergunta = $this->perguntaAvaliada('Incompleta?', sim: 1, nao: 1);
+        $sugestao = $pergunta->avaliacoes()->create(['util' => false, 'motivo' => 'incompleta', 'comentario' => '<b>Faltam</b> os prazos.']);
+
+        Livewire::test(SugestoesPorTratar::class)
+            ->assertCountTableRecords(1) // o sim e o "Não" sem explicação não aparecem
+            ->assertSee(['Incompleta?', 'Falta informação'])
+            ->assertDontSeeHtml('<b>Faltam</b>')
+            ->callTableAction('tratada', $sugestao)
+            ->assertCountTableRecords(0);
+
+        $this->assertNotNull($sugestao->fresh()->tratada_em);
+    }
+
+    public function test_cada_editor_so_ve_as_sugestoes_do_seu_servico(): void
+    {
+        $biblioteca = Servico::create(['nome' => 'Biblioteca', 'slug' => 'biblioteca']);
+        $acaoSocial = Servico::create(['nome' => 'Ação Social', 'slug' => 'acao-social']);
+        $sua = $this->perguntaComRevisao('Da biblioteca?', null, $biblioteca)->avaliacoes()->create(['util' => false, 'motivo' => 'outro']);
+        $outra = $this->perguntaComRevisao('Da ação social?', null, $acaoSocial)->avaliacoes()->create(['util' => false, 'motivo' => 'outro']);
+
+        $editor = User::factory()->create();
+        $editor->servicos()->attach($biblioteca);
+        $this->actingAs($editor);
+
+        Livewire::test(SugestoesPorTratar::class)
+            ->assertCanSeeTableRecords([$sua])
+            ->assertCanNotSeeTableRecords([$outra]);
     }
 
     public function test_mostra_as_perguntas_sem_tema(): void

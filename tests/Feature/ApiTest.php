@@ -307,6 +307,91 @@ class ApiTest extends TestCase
         $this->getJson('/api/pesquisa?q=renovo')->assertJsonPath('data.0.atualizado_em', $data);
     }
 
+    public function test_avalia_uma_resposta_em_dois_passos(): void
+    {
+        $url = $this->postJson('/api/perguntas/como-renovo/avaliacoes', ['util' => false])
+            ->assertCreated()
+            ->assertJsonPath('data.util', false)
+            ->assertJsonPath('data.mensagem', 'Obrigado. A sua opinião ajuda-nos a melhorar esta resposta.')
+            ->json('data.completar_url');
+
+        $this->assertStringStartsWith(url('/api/avaliacoes/'), $url);
+
+        $this->patchJson($url, ['motivo' => 'incompleta', 'comentario' => 'Faltam os prazos.'])
+            ->assertOk()
+            ->assertJsonPath('data.motivo', 'incompleta')
+            ->assertJsonPath('data.comentario', 'Faltam os prazos.')
+            ->assertJsonPath('data.completar_url', null);
+
+        $this->assertDatabaseCount('avaliacoes', 1);
+        $this->assertDatabaseHas('avaliacoes', ['util' => false, 'motivo' => 'incompleta', 'comentario' => 'Faltam os prazos.']);
+    }
+
+    public function test_avalia_uma_resposta_num_so_pedido(): void
+    {
+        $this->postJson('/api/perguntas/como-renovo/avaliacoes', ['util' => true])
+            ->assertCreated()
+            ->assertJsonPath('data.completar_url', null);
+
+        $this->postJson('/api/perguntas/como-renovo/avaliacoes?lang=en', ['util' => false, 'comentario' => 'Too short.'])
+            ->assertCreated()
+            ->assertJsonPath('data.comentario', 'Too short.')
+            ->assertJsonPath('data.mensagem', 'Suggestion received, thank you! Ideas like this make the answers better.');
+    }
+
+    public function test_o_endereco_para_completar_mantem_a_lingua_e_tem_de_estar_assinado(): void
+    {
+        $url = $this->postJson('/api/perguntas/como-renovo/avaliacoes?lang=en', ['util' => false])->json('data.completar_url');
+
+        $this->patchJson(strtok($url, '?'), ['motivo' => 'outro'])->assertForbidden();
+        $this->patchJson($url, [])->assertJsonValidationErrors(['motivo' => 'Choose a reason']);
+    }
+
+    public function test_nao_avalia_perguntas_por_publicar_nem_valores_invalidos(): void
+    {
+        $this->postJson('/api/perguntas/rascunho/avaliacoes', ['util' => true])->assertNotFound();
+        $this->postJson('/api/perguntas/como-renovo/avaliacoes', [])->assertJsonValidationErrors('util');
+        $this->postJson('/api/perguntas/como-renovo/avaliacoes', ['util' => false, 'motivo' => 'inventado'])->assertJsonValidationErrors('motivo');
+
+        $this->assertDatabaseCount('avaliacoes', 0);
+    }
+
+    public function test_lista_os_motivos_na_lingua_pedida(): void
+    {
+        $this->getJson('/api/avaliacoes/motivos')
+            ->assertOk()
+            ->assertJsonCount(5, 'data')
+            ->assertJsonPath('data.1', ['valor' => 'incompleta', 'texto' => 'Falta informação']);
+
+        $this->getJson('/api/avaliacoes/motivos?lang=en')->assertJsonPath('data.1.texto', 'Information is missing');
+    }
+
+    public function test_o_cors_deixa_um_site_configurado_enviar_feedback(): void
+    {
+        config(['cors.allowed_origins' => ['https://www.ipt.pt']]);
+
+        foreach (['POST' => '/api/perguntas/como-renovo/avaliacoes', 'PATCH' => '/api/avaliacoes/1'] as $metodo => $caminho) {
+            $metodos = $this->options($caminho, [], ['Origin' => 'https://www.ipt.pt', 'Access-Control-Request-Method' => $metodo])
+                ->assertHeader('Access-Control-Allow-Origin', 'https://www.ipt.pt')
+                ->headers->get('Access-Control-Allow-Methods');
+
+            $this->assertStringContainsString($metodo, $metodos);
+        }
+    }
+
+    public function test_o_feedback_tem_o_seu_limite_exceto_para_os_ips_da_lista(): void
+    {
+        config(['faq.limites.avaliacoes_por_minuto' => 1]);
+        $avaliar = fn () => $this->postJson('/api/perguntas/como-renovo/avaliacoes', ['util' => true]);
+
+        $avaliar()->assertCreated();
+        $avaliar()->assertTooManyRequests();
+
+        config(['faq.limites.api_ips_sem_limite' => ['127.0.0.1']]);
+        $avaliar()->assertCreated();
+        $avaliar()->assertCreated();
+    }
+
     public function test_o_limite_de_pedidos_vem_da_configuracao(): void
     {
         config(['faq.limites.api_por_minuto' => 2]);
@@ -350,7 +435,10 @@ class ApiTest extends TestCase
         $especificacao = $this->getJson('/docs/api.json')->assertOk();
 
         $this->assertSame(
-            ['/servicos', '/servicos/{servico}', '/perguntas/{pergunta}', '/pesquisa'],
+            [
+                '/servicos', '/servicos/{servico}', '/perguntas/{pergunta}', '/pesquisa',
+                '/avaliacoes/motivos', '/perguntas/{pergunta}/avaliacoes', '/avaliacoes/{avaliacao}',
+            ],
             array_keys($especificacao->json('paths')),
         );
         $especificacao->assertJsonPath('paths./pesquisa.get.parameters.0.name', 'q');

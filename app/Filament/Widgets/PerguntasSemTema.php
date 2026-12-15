@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class PerguntasSemTema extends TableWidget
 {
-    protected static ?int $sort = 4;
+    protected static ?int $sort = 5;
 
     protected int|string|array $columnSpan = 'full';
 

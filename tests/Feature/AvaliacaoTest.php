@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MotivoAvaliacao;
 use App\Models\Avaliacao;
 use App\Models\Categoria;
 use App\Models\Pergunta;
@@ -105,6 +106,94 @@ class AvaliacaoTest extends TestCase
 
         $this->assertSame(0, Avaliacao::where('util', true)->count());
         $this->assertSame(1, Avaliacao::where('util', false)->count());
+    }
+
+    public function test_depois_de_um_nao_junta_o_motivo_e_a_sugestao_a_mesma_avaliacao(): void
+    {
+        $url = $this->postJson('/p/como-renovo/avaliacao', ['util' => false])->json('completar_url');
+
+        $this->patchJson($url, ['motivo' => 'incompleta', 'comentario' => 'Faltam os prazos.'])
+            ->assertOk()
+            ->assertJsonPath('mensagem', 'Sugestão recebida, obrigado! É com ideias destas que as respostas melhoram.');
+
+        $avaliacao = Avaliacao::sole();
+        $this->assertFalse($avaliacao->util);
+        $this->assertSame(MotivoAvaliacao::Incompleta, $avaliacao->motivo);
+        $this->assertSame('Faltam os prazos.', $avaliacao->comentario);
+    }
+
+    public function test_depois_de_um_sim_nao_pergunta_mais_nada(): void
+    {
+        $this->postJson('/p/como-renovo/avaliacao', ['util' => true])->assertJsonPath('completar_url', null);
+
+        $this->postJson('/p/como-renovo/avaliacao', ['util' => true, 'motivo' => 'outro'])->assertJsonValidationErrors('motivo');
+    }
+
+    public function test_so_completa_com_o_endereco_assinado_e_dentro_do_prazo(): void
+    {
+        $url = $this->postJson('/p/como-renovo/avaliacao', ['util' => false])->json('completar_url');
+        $avaliacao = Avaliacao::sole();
+        $outra = $this->pergunta->avaliacoes()->create(['util' => false]);
+
+        $this->patchJson("/p/avaliacoes/{$avaliacao->id}", ['motivo' => 'outro'])->assertForbidden();
+        // A assinatura de uma avaliação não serve para outra.
+        $this->patchJson(str_replace("/{$avaliacao->id}?", "/{$outra->id}?", $url), ['motivo' => 'outro'])->assertForbidden();
+
+        $this->travel(61)->minutes();
+        $this->patchJson($url, ['motivo' => 'outro'])->assertForbidden();
+
+        $this->assertSame(0, Avaliacao::whereNotNull('motivo')->count());
+    }
+
+    public function test_a_sugestao_precisa_de_um_motivo_valido_ou_de_texto(): void
+    {
+        $url = $this->postJson('/p/como-renovo/avaliacao', ['util' => false])->json('completar_url');
+
+        $this->patchJson($url, ['motivo' => '', 'comentario' => ' '])->assertJsonValidationErrors(['motivo' => 'Escolha um motivo']);
+        $this->patchJson($url, ['motivo' => 'inventado'])->assertJsonValidationErrors('motivo');
+        $this->patchJson($url, ['comentario' => str_repeat('a', 501)])->assertJsonValidationErrors('comentario');
+        $this->patchJson($url, ['comentario' => 'Só texto.'])->assertOk();
+    }
+
+    public function test_sem_javascript_o_segundo_passo_aparece_na_pagina_e_mostra_os_erros(): void
+    {
+        $passo2 = 'data-avaliacao-sugestao hidden';
+
+        $this->get('/p/como-renovo')->assertSee($passo2, false);
+
+        $this->from('/p/como-renovo')->post('/p/como-renovo/avaliacao', ['util' => '0']);
+        $url = session('avaliacao.completar_url');
+        $this->get('/p/como-renovo')
+            ->assertDontSee($passo2, false)
+            ->assertSee('action="'.e($url).'"', false);
+
+        // Enviado vazio: volta ao mesmo passo, com o erro.
+        $this->from('/p/como-renovo')->patch($url)->assertRedirect('/p/como-renovo');
+        $this->get('/p/como-renovo')
+            ->assertSee('role="alert"', false)
+            ->assertSee('>Escolha um motivo ou escreva uma sugestão.</p>', false)
+            ->assertDontSee($passo2, false);
+
+        $this->from('/p/como-renovo')->patch($url, ['motivo' => 'confusa'])->assertRedirect('/p/como-renovo');
+        $this->get('/p/como-renovo')
+            ->assertSee('Sugestão recebida, obrigado!')
+            ->assertDontSee('data-avaliacao-sugestao', false);
+        $this->assertSame(MotivoAvaliacao::Confusa, Avaliacao::sole()->motivo);
+    }
+
+    public function test_apaga_o_texto_das_sugestoes_antigas_mas_guarda_o_resto(): void
+    {
+        config(['faq.comentarios_meses_a_guardar' => 12]);
+
+        $antiga = $this->pergunta->avaliacoes()->make(['util' => false, 'motivo' => 'outro', 'comentario' => 'Antiga']);
+        $antiga->created_at = now()->subMonths(13);
+        $antiga->save();
+        $recente = $this->pergunta->avaliacoes()->create(['util' => false, 'comentario' => 'Recente']);
+
+        $this->assertSame(1, Avaliacao::apagarComentariosAntigos());
+        $this->assertNull($antiga->fresh()->comentario);
+        $this->assertSame(MotivoAvaliacao::Outro, $antiga->fresh()->motivo);
+        $this->assertSame('Recente', $recente->fresh()->comentario);
     }
 
     public function test_so_aceita_sim_ou_nao(): void

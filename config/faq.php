@@ -22,13 +22,17 @@ return [
     // Durante quantos meses se guardam as pesquisas feitas no site (podem ter dados pessoais).
     'pesquisas_meses_a_guardar' => (int) env('PESQUISAS_MESES_A_GUARDAR', 12),
 
+    // Durante quantos meses se guarda o texto das sugestões deixadas por quem respondeu que uma
+    // resposta não foi útil (pode ter dados pessoais). O sim/não e o motivo não são apagados.
+    'comentarios_meses_a_guardar' => (int) env('COMENTARIOS_MESES_A_GUARDAR', 12),
+
     // Pedidos por minuto e por IP. Os valores são altos porque, na rede do IPT, muitas
     // pessoas saem para a Internet com o mesmo IP.
     'limites' => [
         'api_por_minuto' => (int) env('API_LIMITE_POR_MINUTO', 600),
         'avaliacoes_por_minuto' => (int) env('AVALIACOES_LIMITE_POR_MINUTO', 60),
 
-        // IPs (ou redes, como 10.0.0.0/24) que chamam a API sem limite, por exemplo o
+        // IPs (ou redes, como 10.0.0.0/24) que usam a API e avaliam sem limite, por exemplo o
         // servidor do site do IPT. Separados por vírgulas.
         'api_ips_sem_limite' => array_filter(array_map('trim', explode(',', (string) env('API_IPS_SEM_LIMITE', '')))),
     ],

@@ -15,10 +15,10 @@ return [
     |
     */
 
-    // A API do FAQ é só de leitura e pública.
+    // A API do FAQ é pública: de leitura, e recebe o feedback às respostas (POST e PATCH).
     'paths' => ['api/*'],
 
-    'allowed_methods' => ['GET'],
+    'allowed_methods' => ['GET', 'POST', 'PATCH'],
 
     // Sites que podem chamar a API a partir do browser (por exemplo, o widget no site do IPT),
     // separados por vírgulas: CORS_ALLOWED_ORIGINS=https://www.ipt.pt,https://portal.ipt.pt

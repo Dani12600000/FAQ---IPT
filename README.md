@@ -164,7 +164,7 @@ tests/Feature/                  testes
 | `categoria_tema` | categoria_id, tema_id, **ordem** |
 | `tema_pergunta` | tema_id, pergunta_id, **ordem** |
 | `pesquisas` | termo, resultados, idioma (`pt` ou `en`), created_at |
-| `avaliacoes` | pergunta_id, util (sim/não), created_at |
+| `avaliacoes` | pergunta_id, util (sim/não), motivo e comentario (opcionais, só de quem respondeu "Não"), tratada_em (no backoffice), created_at |
 | `users` | campos do Laravel + papel (`admin` ou `editor`) |
 
 Regras:
@@ -226,7 +226,9 @@ O URL guarda o caminho por onde a pessoa chegou:
 - A página da pergunta tem `<link rel="canonical">` para `/p/{pergunta}` e mostra **"Também aparece em"** com os outros caminhos.
 - **Contactos do serviço** (email, telefone, horário e endereço da página, todos opcionais): aparecem na página do serviço e, na página da pergunta, a quem responde "Não" a "Esta resposta foi útil?". Numa página com caminho são os do serviço desse caminho; em `/p/{pergunta}` são os do serviço responsável. A API inclui-os no campo `contactos` de cada serviço. Preenchem-se no backoffice, ao editar o serviço.
 - **"Atualizado em"** na página da pergunta (e `atualizado_em` na API) é a data da última versão do texto, por isso não muda ao alterar só o slug, a publicação ou a data de revisão.
-- **"Esta resposta foi útil?"** grava sim/não em `avaliacoes`, sem contas e sem cookies de rastreio. Há um limite de avaliações por minuto por IP (ver [Limites de pedidos](#limites-de-pedidos)).
+- **"Esta resposta foi útil?"** grava sim/não em `avaliacoes`, sem contas e sem cookies de rastreio. A quem responde "Não" pergunta-se a seguir **o que se pode melhorar**: um motivo, uma sugestão escrita ou ambos, sempre opcionais. O "Não" fica gravado logo no primeiro passo, por isso conta mesmo que a pessoa não explique. O segundo passo usa um [URL assinado](https://laravel.com/docs/urls#signed-urls) que dura uma hora, para só quem respondeu poder completar a sua avaliação (ver `Avaliacao::urlParaCompletar()`). Os motivos estão em `app/Enums/MotivoAvaliacao.php`.
+- **Estrelas:** com JavaScript, quem avalia respostas ganha estrelas (ao fim de 1, 3, 6 e 10 respostas diferentes) e vê uns confetes. Um "Não" conta tanto como um "Sim", para não influenciar a resposta. A contagem fica só no `localStorage` do browser, nunca é enviada para o servidor, e a pessoa pode apagá-la. Os nomes e as quantidades estão em `resources/views/components/avaliacao.blade.php`. Os confetes não aparecem a quem pediu menos movimento no sistema operativo.
+- **Limites das avaliações:** há um limite de avaliações por minuto por IP (ver [Limites de pedidos](#limites-de-pedidos)).
 - **Pesquisa** na pergunta e na resposta (sem HTML). Os resultados aparecem enquanto se escreve. Cada pesquisa fica registada em `pesquisas` com o número de resultados, mas enquanto se escreve só é registada quando a pessoa pára 1,5 s (para não guardar "pro", "propi"…).
 - **"Ver respostas para"** no cabeçalho: escolhe o tipo de pessoa e troca a resposta mostrada em todas as páginas. "Visitante" é a opção inicial; um tipo sem resposta própria mostra a resposta geral. Ver [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa).
 - **schema.org FAQPage** (JSON-LD) nas páginas de tema e de pergunta, com a resposta do tipo escolhido.
@@ -248,7 +250,8 @@ Em `/admin` (Filament).
 - **Resposta** com editor de texto rico (negrito, itálico, ligações, títulos, listas), na resposta geral e em cada resposta por tipo.
 - **Respostas por tipo de pessoa:** ao editar uma pergunta, "Adicionar tipo de pessoa" cria uma resposta específica; cada tipo só pode aparecer uma vez. Sem respostas específicas, a resposta geral serve todos. Ver [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa).
 - **Pré-visualizar** a pergunta tal como está escrita, mesmo antes de gravar, e **Ver no site** quando está publicada.
-- **Painel de Controlo:** pesquisas sem resultados, perguntas mais e menos úteis, perguntas sem tema e respostas a rever.
+- **Painel de Controlo:** pesquisas sem resultados, perguntas mais e menos úteis, sugestões para melhorar respostas, perguntas sem tema e respostas a rever.
+- **Sugestões para melhorar respostas:** o motivo e o texto deixados por quem respondeu "Não". Cada editor vê só as das perguntas do seu serviço. Depois de corrigir a resposta, "Marcar como tratada" tira a sugestão da lista (não a apaga).
 - **Data de revisão:** ao editar uma pergunta, o campo opcional **"Rever até"** indica até quando a resposta deve ser revista. O widget "Respostas a rever" mostra as que têm essa data já passada ou nos próximos 30 dias; cada editor vê só as do seu serviço.
 - **Papéis:** o **administrador** gere tudo, incluindo utilizadores e serviços. O **editor** gere só o conteúdo e não vê o menu Utilizadores.
 - **Editores por serviço:** o administrador atribui a cada editor um ou mais serviços (em Utilizadores). O editor:
@@ -270,7 +273,7 @@ Em `/admin` (Filament).
 
 ## API JSON
 
-Pública, só de leitura, com o prefixo `/api`. Só devolve conteúdo ativo/publicado. Tem um limite de pedidos por minuto por IP (ver [Limites de pedidos](#limites-de-pedidos)). As respostas vêm dentro de `data`, como é habitual nas API Resources do Laravel.
+Pública, com o prefixo `/api`. É de leitura, exceto para receber o feedback às respostas. Só devolve conteúdo ativo/publicado. Tem um limite de pedidos por minuto por IP (ver [Limites de pedidos](#limites-de-pedidos)). As respostas vêm dentro de `data`, como é habitual nas API Resources do Laravel.
 
 | Pedido | Devolve |
 | --- | --- |
@@ -278,6 +281,9 @@ Pública, só de leitura, com o prefixo `/api`. Só devolve conteúdo ativo/publ
 | `GET /api/servicos/{servico}` | árvore completa do serviço: categorias → temas → perguntas, pela ordem definida no backoffice |
 | `GET /api/perguntas/{pergunta}` | pergunta, resposta e todos os caminhos onde aparece |
 | `GET /api/pesquisa?q={termo}` | perguntas com todas as palavras do termo (mínimo 2 caracteres, máximo 20 resultados). Aceita `&servico={slug}` para limitar a pesquisa a um serviço e `&tipo_pessoa={slug}` para escolher a resposta |
+| `GET /api/avaliacoes/motivos` | motivos que se podem escolher quando uma resposta não foi útil |
+| `POST /api/perguntas/{pergunta}/avaliacoes` | recebe o feedback: se a resposta foi útil e, se não foi, o motivo e a sugestão (opcionais) |
+| `PATCH /api/avaliacoes/{avaliacao}` | junta o motivo e a sugestão num segundo passo, com o endereço assinado recebido em `completar_url` |
 
 Os identificadores são os **slugs**. Um slug que não exista, ou que esteja inativo, dá 404 com `{"message": "..."}`. A exceção é `tipo_pessoa`: um slug desconhecido ou inativo simplesmente cai na resposta geral.
 
@@ -332,6 +338,27 @@ Notas para quem integrar:
 - Na árvore, cada categoria, tema e pergunta tem um campo **`ordem`**: a posição dentro do pai.
 - **Filtrar a pesquisa por serviço:** `GET /api/pesquisa?q=...&servico=biblioteca` só devolve perguntas que aparecem nesse serviço (num tema ativo de uma categoria ativa do serviço). Sem `servico`, ou com o valor vazio, a pesquisa é global. Um slug desconhecido ou de um serviço inativo dá 404.
 - **Registo de pesquisas:** `GET /api/pesquisa` **só regista** a pesquisa nas estatísticas com `&registar=1`. Num widget com pesquisa enquanto se escreve, deve enviar-se `registar=1` só quando a pessoa submete ou pára de escrever.
+- **Enviar feedback:** `POST /api/perguntas/{pergunta}/avaliacoes` com `{"util": true}` ou `{"util": false}`. Com `false`, pode ir logo também o `motivo` (um dos valores de `GET /api/avaliacoes/motivos`) e o `comentario` (até 500 caracteres):
+
+  ```json
+  { "util": false, "motivo": "incompleta", "comentario": "Faltam os prazos." }
+  ```
+
+  Para perguntar em dois passos, como no site, envia-se primeiro só `{"util": false}`. A resposta (201) traz o endereço para enviar o resto com `PATCH`, durante uma hora:
+
+  ```json
+  {
+      "data": {
+          "util": false,
+          "motivo": null,
+          "comentario": null,
+          "mensagem": "Obrigado. A sua opinião ajuda-nos a melhorar esta resposta.",
+          "completar_url": "http://localhost:8000/api/avaliacoes/12?expires=...&signature=..."
+      }
+  }
+  ```
+
+  O `completar_url` usa-se tal como vem: está assinado e, alterado ou fora do prazo, dá 403. `mensagem` é o agradecimento pronto a mostrar, na língua de `?lang=`. É anónimo: o formulário deve avisar para não se escreverem dados pessoais.
 - **CORS:** os sites que podem chamar a API a partir do browser configuram-se no `.env`, separados por vírgulas:
 
   ```
@@ -347,8 +374,8 @@ Na rede do IPT muitas pessoas saem para a Internet com o mesmo IP e, se o site d
 | Variável | Por omissão | O que faz |
 | --- | --- | --- |
 | `API_LIMITE_POR_MINUTO` | 600 | Pedidos à API por minuto e por IP |
-| `AVALIACOES_LIMITE_POR_MINUTO` | 60 | Respostas a "Esta resposta foi útil?" por minuto e por IP |
-| `API_IPS_SEM_LIMITE` | vazio | IPs ou redes que chamam a API sem limite, separados por vírgulas (por exemplo, `193.137.0.10,10.0.0.0/24`) |
+| `AVALIACOES_LIMITE_POR_MINUTO` | 60 | Respostas a "Esta resposta foi útil?" por minuto e por IP, no site e na API. As sugestões do segundo passo têm uma contagem à parte, com o mesmo valor |
+| `API_IPS_SEM_LIMITE` | vazio | IPs ou redes que usam a API e enviam feedback sem limite, separados por vírgulas (por exemplo, `193.137.0.10,10.0.0.0/24`) |
 
 Quem passa o limite recebe o erro `429 Too Many Requests`.
 
@@ -360,7 +387,7 @@ Quem passa o limite recebe o erro `429 Too Many Requests`.
 php artisan test
 ```
 
-Cobrem, entre outros: a validação da cadeia de URLs, a ordem, as categorias e os temas de cada serviço (incluindo a migração que os separou), a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, a versão em inglês (`IdiomaTest`), o "foi útil?", o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
+Cobrem, entre outros: a validação da cadeia de URLs, a ordem, as categorias e os temas de cada serviço (incluindo a migração que os separou), a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, a versão em inglês (`IdiomaTest`), o "foi útil?" e as sugestões (no site, na API e no painel), o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
 
 Os testes correm numa base **SQLite em memória** (ver `phpunit.xml`): são rápidos e não tocam no MySQL. **Atenção:** o SQLite não se comporta exatamente como o MySQL:
 
@@ -415,7 +442,7 @@ Resumo dos passos específicos deste projeto. O resto segue o [guia de deploymen
    * * * * * cd /caminho/para/o/projeto && php artisan schedule:run >> /dev/null 2>&1
    ```
 
-   A única tarefa agendada é o `model:prune`, que corre todos os dias e **apaga as pesquisas com mais de 12 meses**, porque os termos pesquisados podem ter dados pessoais (nomes, números de aluno). O prazo muda-se com `PESQUISAS_MESES_A_GUARDAR` no `.env`. Sem este cron, as pesquisas nunca são apagadas. Para confirmar o que está agendado: `php artisan schedule:list`.
+   Há duas tarefas agendadas, que correm todos os dias. A primeira é o `model:prune`, que **apaga as pesquisas com mais de 12 meses**, porque os termos pesquisados podem ter dados pessoais (nomes, números de aluno). O prazo muda-se com `PESQUISAS_MESES_A_GUARDAR` no `.env`. A segunda apaga o **texto das sugestões** com mais de 12 meses (`COMENTARIOS_MESES_A_GUARDAR`), pela mesma razão; o sim/não e o motivo ficam, para as estatísticas. Sem este cron, nada disto é apagado. Para confirmar o que está agendado: `php artisan schedule:list`.
 
 ## Personalizar o aspeto
 
@@ -433,7 +460,7 @@ Resumo dos passos específicos deste projeto. O resto segue o [guia de deploymen
 - **Só o serviço responsável altera uma pergunta partilhada:** se a Ação Social usa uma pergunta da Biblioteca e quer outra resposta, cria uma versão própria.
 - **Versões próprias são perguntas normais:** cada uma tem a sua página no site, o seu responsável e o seu histórico, por isso o site, a API e a pesquisa não precisaram de mudar. A comparação mostra os textos lado a lado, sem marcar as palavras alteradas.
 - **Juntar perguntas repetidas** escritas à parte por serviços diferentes (sem serem versão própria uma da outra) ainda não existe. "Voltar a usar a original" já faz isto para as versões próprias.
-- **Sem Sanctum:** a API é pública e só de leitura, por isso o `routes/api.php` foi registado à mão em `bootstrap/app.php`, sem o `php artisan install:api` (que instala o Sanctum).
+- **Sem Sanctum:** a API é pública e sem contas (só lê conteúdo e recebe feedback anónimo), por isso o `routes/api.php` foi registado à mão em `bootstrap/app.php`, sem o `php artisan install:api` (que instala o Sanctum).
 - **Cookies:** o site público usa só os cookies técnicos do Laravel (sessão e proteção CSRF dos formulários). Não há cookies de rastreio.
 - **Inglês em colunas `_en`, sem pacotes:** mais simples de ler e de consultar no MySQL Workbench do que colunas JSON (por exemplo, o pacote spatie/laravel-translatable), e não muda as colunas portuguesas que já existiam. A contrapartida é uma migração por cada língua nova.
 - **A língua vai no `?lang=`, não no caminho** (`/en/...`): as rotas e os slugs ficam iguais e a validação da cadeia de URLs não muda. Os slugs ficam em português também no site em inglês.

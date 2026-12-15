@@ -33,11 +33,17 @@ class AppServiceProvider extends ServiceProvider
     {
         // Limites de pedidos com nome, usados nas rotas com o middleware throttle:api e
         // throttle:avaliacoes. Os valores estão em config/faq.php.
-        RateLimiter::for('api', fn (Request $request): Limit => IpUtils::checkIp((string) $request->ip(), config('faq.limites.api_ips_sem_limite'))
+        $semLimite = fn (Request $request): bool => IpUtils::checkIp((string) $request->ip(), config('faq.limites.api_ips_sem_limite'));
+
+        RateLimiter::for('api', fn (Request $request): Limit => $semLimite($request)
             ? Limit::none()
             : Limit::perMinute(config('faq.limites.api_por_minuto'))->by($request->ip()));
 
-        RateLimiter::for('avaliacoes', fn (Request $request): Limit => Limit::perMinute(config('faq.limites.avaliacoes_por_minuto'))->by($request->ip()));
+        // O método (POST ou PATCH) entra na chave, para o segundo passo (o motivo e a
+        // sugestão) não gastar o limite das avaliações.
+        RateLimiter::for('avaliacoes', fn (Request $request): Limit => $semLimite($request)
+            ? Limit::none()
+            : Limit::perMinute(config('faq.limites.avaliacoes_por_minuto'))->by($request->method().'|'.$request->ip()));
 
         // Datas no backoffice no formato português (29/10/2026 18:24) em vez do americano.
         Table::configureUsing(fn (Table $table) => $table

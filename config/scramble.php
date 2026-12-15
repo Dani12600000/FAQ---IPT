@@ -56,11 +56,12 @@ return [
          * Description rendered on the home page of the API documentation (`/docs/api`).
          */
         'description' => <<<'MD'
-            API JSON pública e só de leitura do FAQ do Instituto Politécnico de Tomar.
+            API JSON pública do FAQ do Instituto Politécnico de Tomar: lê o conteúdo e recebe o feedback às respostas.
 
             - Só devolve conteúdo **ativo/publicado**.
             - As respostas vêm dentro de `data`, como é habitual nas API Resources do Laravel.
-            - Limite: **60 pedidos por minuto** por IP (acima disso, `429 Too Many Requests`).
+            - Há um limite de pedidos por minuto e por IP, mais baixo para enviar feedback (acima disso, `429 Too Many Requests`).
+            - O feedback é **anónimo**: não peça nem envie dados pessoais.
             - Os sites que podem chamar a API a partir do browser configuram-se em `CORS_ALLOWED_ORIGINS`.
             MD,
     ],

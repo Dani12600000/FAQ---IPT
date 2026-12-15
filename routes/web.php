@@ -28,9 +28,13 @@ Route::get('/pesquisa', PesquisaController::class)->name('faq.pesquisa');
 // VERSÃO 0: respostas por tipo de pessoa desativadas (ver FaqController::escolherTipoPessoa).
 // Route::post('/tipo-pessoa',[FaqController::class, 'escolherTipoPessoa'])->name('faq.tipo-pessoa');
 Route::get('/p/{pergunta}', [FaqController::class, 'canonica'])->name('faq.canonica');
-Route::post('/p/{pergunta}/avaliacao', AvaliacaoController::class)
-    ->middleware('throttle:avaliacoes') // limite por IP, ver config/faq.php
-    ->name('faq.avaliar');
+Route::middleware('throttle:avaliacoes')->group(function () { // limite por IP, ver config/faq.php
+    Route::post('/p/{pergunta}/avaliacao', [AvaliacaoController::class, 'store'])->name('faq.avaliar');
+    // Só com o URL assinado que se recebe ao responder "Não" (ver Avaliacao::urlParaCompletar).
+    Route::patch('/p/avaliacoes/{avaliacao}', [AvaliacaoController::class, 'update'])
+        ->middleware('signed:relative')
+        ->name('faq.avaliacao.completar');
+});
 
 Route::get('/{servico}', [FaqController::class, 'servico'])->name('faq.servico');
 Route::get('/{servico}/{categoria}', [FaqController::class, 'categoria'])->name('faq.categoria');
