@@ -2,18 +2,20 @@
 
 namespace App\Filament\Forms;
 
+use App\Models\Categoria;
+use App\Models\Tema;
 use App\Models\User;
 use Filament\Forms\Components\Select;
+use Filament\Schemas\Components\Utilities\Set;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Campos ligados aos serviços de quem está a editar: o serviço responsável de um
- * registo e as ligações que um editor pode fazer.
+ * Campos ligados aos serviços de quem está a editar.
  */
 class CampoServicoResponsavel
 {
     /**
-     * Serviço responsável pelo registo. Um editor só pode escolher os seus serviços.
+     * Serviço responsável por uma pergunta. Um editor só pode escolher os seus serviços.
      */
     public static function make(): Select
     {
@@ -23,26 +25,33 @@ class CampoServicoResponsavel
             ->required()
             ->preload()
             // Um editor de um só serviço não tem de o escolher.
-            ->default(fn (): ?int => static::utilizador()->servicos->count() === 1 ? static::utilizador()->servicos->first()->id : null)
-            ->helperText('Só os editores deste serviço podem alterar este registo. Os outros serviços podem usá-lo, mas não alterá-lo.');
+            ->default(fn (): ?int => static::unicoServico())
+            ->helperText('Só os editores deste serviço podem alterar a pergunta. Os outros serviços podem usá-la nos seus temas.');
     }
 
     /**
-     * Lista de ligações (por exemplo, os temas onde uma pergunta aparece) limitada ao que a
-     * pessoa gere. Ao gravar, o Filament só mexe nessas ligações: as que outros serviços
-     * fizeram mantêm-se.
+     * Serviço a que pertence uma categoria ou um tema. Não muda depois de criado, para não
+     * separar a categoria dos seus temas: para a ter noutro serviço, copia-se.
      */
-    public static function ligacoes(string $relacao, string $titulo, string $label, string $plural): Select
+    public static function dono(): Select
     {
-        return Select::make($relacao)
-            ->label($label)
-            ->relationship($relacao, $titulo, fn (Builder $query) => $query->geridosPor(static::utilizador()))
-            ->multiple()
-            ->preload()
-            ->searchable()
-            ->helperText(fn (): ?string => static::utilizador()->isAdmin() ? null
-                : "Só aparecem {$plural} dos seus serviços. As ligações feitas por outros serviços não são alteradas.")
-            ->columnSpanFull();
+        return static::make()
+            ->label('Serviço')
+            // As páginas do serviço e da categoria abrem o formulário já com o serviço escolhido.
+            ->default(fn (): ?int => request()->integer('servico') ?: static::unicoServico())
+            ->disabled(fn (Categoria|Tema|null $record): bool => $record?->servico_id !== null)
+            ->live()
+            ->afterStateUpdated(fn (Set $set) => $set('categorias', []))
+            ->helperText(fn (Categoria|Tema|null $record): string => $record?->servico_id !== null
+                ? 'Não se pode mudar. Para usar isto noutro serviço, copie-o a partir desse serviço.'
+                : 'Só aparece neste serviço e só os editores dele o podem alterar.');
+    }
+
+    private static function unicoServico(): ?int
+    {
+        $servicos = static::utilizador()->servicos;
+
+        return $servicos->count() === 1 ? $servicos->first()->id : null;
     }
 
     private static function utilizador(): User

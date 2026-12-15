@@ -50,7 +50,7 @@ class IdiomaTest extends TestCase
             'publicada' => true,
         ]);
 
-        $servico->categorias()->attach($categoria);
+        $servico->categorias()->save($categoria);
         $categoria->temas()->attach($tema);
         $tema->perguntas()->attach([$this->traduzida->id => ['ordem' => 1], $this->porTraduzir->id => ['ordem' => 2]]);
     }

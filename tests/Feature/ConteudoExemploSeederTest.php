@@ -20,8 +20,8 @@ class ConteudoExemploSeederTest extends TestCase
         $this->seed(ConteudoExemploSeeder::class);
 
         $this->assertSame(4, Servico::count());
-        $this->assertSame(9, Categoria::count());
-        $this->assertSame(12, Tema::count());
+        $this->assertSame(14, Categoria::count());
+        $this->assertSame(21, Tema::count());
         $this->assertSame(22, Pergunta::count());
     }
 
@@ -40,14 +40,23 @@ class ConteudoExemploSeederTest extends TestCase
     {
         $this->seed(ConteudoExemploSeeder::class);
 
-        // A mesma categoria em vários serviços, o mesmo tema em várias categorias, a mesma pergunta em vários temas.
-        $this->assertGreaterThan(1, Categoria::firstWhere('slug', 'propinas-e-pagamentos')->servicos()->count());
-        $this->assertGreaterThan(1, Tema::firstWhere('slug', 'isencoes-e-reducoes')->categorias()->count());
+        // Cada serviço tem a sua categoria, mesmo com o mesmo nome; a pergunta é a mesma em vários temas.
+        $this->assertSame(2, Categoria::where('slug', 'propinas-e-pagamentos')->distinct()->count('servico_id'));
         $this->assertGreaterThan(1, Pergunta::firstWhere('slug', 'posso-pagar-as-propinas-em-prestacoes')->temas()->count());
 
         // A pergunta é a 2.ª num tema e a 3.ª noutro.
         $this->assertSame('posso-pagar-as-propinas-em-prestacoes', Tema::firstWhere('slug', 'pagamento-de-propinas')->perguntas[1]->slug);
         $this->assertSame('posso-pagar-as-propinas-em-prestacoes', Tema::firstWhere('slug', 'isencoes-e-reducoes')->perguntas[2]->slug);
+    }
+
+    public function test_os_servicos_ficam_pela_ordem_definida(): void
+    {
+        $this->seed(ConteudoExemploSeeder::class);
+
+        $this->assertSame(
+            ['servicos-academicos' => 1, 'acao-social' => 2, 'biblioteca' => 3, 'internacional' => 4],
+            Servico::orderBy('ordem')->pluck('ordem', 'slug')->all(),
+        );
     }
 
     public function test_inclui_um_rascunho_sem_tema(): void
@@ -71,6 +80,16 @@ class ConteudoExemploSeederTest extends TestCase
         $pergunta = Pergunta::firstWhere('slug', 'a-bolsa-de-estudo-cobre-a-propina');
         $this->assertSame('servicos-academicos', $pergunta->servico->slug);
         $this->assertTrue($pergunta->temas->contains(fn (Tema $tema) => $tema->servico->slug === 'acao-social'));
+    }
+
+    public function test_cada_tema_so_aparece_em_categorias_do_seu_servico(): void
+    {
+        $this->seed(ConteudoExemploSeeder::class);
+
+        Tema::with('categorias')->get()->each(fn (Tema $tema) => $this->assertSame(
+            [$tema->servico_id],
+            $tema->categorias->pluck('servico_id')->unique()->values()->all(),
+        ));
     }
 
     public function test_cada_pergunta_comeca_com_a_versao_1(): void

@@ -6,6 +6,7 @@ use App\Models\Pergunta;
 use App\Models\Servico;
 use App\Support\Idioma;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 
@@ -48,7 +49,7 @@ class SitemapController extends Controller
     {
         $servicos = Servico::ativos()
             ->orderBy('ordem')
-            ->with(['categorias' => fn (BelongsToMany $categorias) => $categorias
+            ->with(['categorias' => fn (HasMany $categorias) => $categorias
                 ->ativas()
                 ->with(['temas' => fn (BelongsToMany $temas) => $temas->ativos()]),
             ])

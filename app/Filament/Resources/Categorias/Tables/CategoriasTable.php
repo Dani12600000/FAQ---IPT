@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Categorias\Tables;
 
+use App\Filament\Tables\ListaVazia;
 use App\Models\Categoria;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -18,24 +19,24 @@ class CategoriasTable
     {
         return $table
             ->defaultSort('nome')
+            ->emptyStateDescription(fn (): string => ListaVazia::ajuda(Categoria::class, 'uma categoria', 'Criar categoria'))
             ->columns([
                 TextColumn::make('nome')
                     ->label('Nome')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('servico.nome')
-                    ->label('Responsável')
-                    ->placeholder('Sem responsável'),
-                TextColumn::make('servicos.nome')
-                    ->label('Serviços')
-                    ->badge(),
+                    ->label('Serviço')
+                    ->placeholder('Sem serviço')
+                    ->wrap()
+                    // Quem só gere um serviço não precisa desta coluna.
+                    ->visible(fn (): bool => auth()->user()->isAdmin() || auth()->user()->servicos->count() > 1),
                 TextColumn::make('temas_count')
                     ->label('Temas')
                     ->counts('temas'),
                 ToggleColumn::make('ativo')
-                    ->label('Ativa')
-                    // Uma categoria de outro serviço aparece na lista, mas só o responsável a altera.
-                    ->disabled(fn (Categoria $record): bool => auth()->user()->cannot('update', $record)),
+                    ->label('Ativa'),
                 TextColumn::make('updated_at')
                     ->label('Atualizada em')
                     ->dateTime()
@@ -44,12 +45,8 @@ class CategoriasTable
             ])
             ->filters([
                 SelectFilter::make('servico')
-                    ->label('Responsável')
-                    ->relationship('servico', 'nome')
-                    ->preload(),
-                SelectFilter::make('servicos')
                     ->label('Serviço')
-                    ->relationship('servicos', 'nome')
+                    ->relationship('servico', 'nome')
                     ->preload(),
                 TernaryFilter::make('ativo')
                     ->label('Ativa'),

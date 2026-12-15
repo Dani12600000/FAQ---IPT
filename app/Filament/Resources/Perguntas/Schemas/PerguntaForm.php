@@ -20,6 +20,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
@@ -88,13 +89,25 @@ class PerguntaForm
                 //     ->hidden($usaExistente),
                 CampoServicoResponsavel::make()
                     ->hidden($usaExistente),
-                CampoServicoResponsavel::ligacoes('temas', 'nome', 'Aparece nos temas', 'os temas')
+                Select::make('temas')
+                    ->label('Aparece nos temas')
+                    // Só os temas que a pessoa gere. Ao gravar, o Filament só mexe nessas ligações: as que
+                    // outros serviços fizeram mantêm-se.
+                    ->relationship('temas', 'nome', fn (Builder $query) => $query->geridosPor(auth()->user())->with('servico'))
+                    ->getOptionLabelFromRecordUsing(fn (Tema $record): string => $record->rotuloPara(auth()->user()))
+                    ->multiple()
+                    ->preload()
+                    ->searchable()
+                    ->helperText(fn (): ?string => auth()->user()->isAdmin() ? null
+                        : 'Só aparecem os temas dos seus serviços. Se outros serviços também usarem a pergunta, continuam a usá-la.')
+                    ->columnSpanFull()
                     ->hidden($usaExistente),
                 // Só ao usar uma pergunta que já existe (ver CreatePergunta).
                 Select::make('temas_destino')
                     ->label('Adicionar aos temas')
                     ->helperText('Temas dos seus serviços onde a pergunta escolhida vai passar a aparecer. A resposta continua a ser mantida pelo serviço responsável.')
-                    ->options(fn (): Collection => Tema::query()->geridosPor(auth()->user())->orderBy('nome')->pluck('nome', 'id'))
+                    ->options(fn (): Collection => Tema::query()->geridosPor(auth()->user())->with('servico')->orderBy('nome')->get()
+                        ->mapWithKeys(fn (Tema $tema): array => [$tema->id => $tema->rotuloPara(auth()->user())]))
                     ->multiple()
                     ->searchable()
                     ->required()

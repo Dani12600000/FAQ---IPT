@@ -34,11 +34,11 @@ class TemaResource extends Resource
     protected static ?string $recordTitleAttribute = 'nome';
 
     /**
-     * Um editor vê os temas do seu serviço e os que usa nas suas categorias.
+     * Um editor só vê os temas dos seus serviços.
      */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->visiveisPara(auth()->user());
+        return parent::getEloquentQuery()->geridosPor(auth()->user());
     }
 
     public static function form(Schema $schema): Schema

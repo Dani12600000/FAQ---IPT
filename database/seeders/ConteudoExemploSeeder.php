@@ -17,7 +17,7 @@ use Illuminate\Support\Collection;
  * Não é informação oficial do IPT: todas as respostas começam por
  * "Resposta de exemplo:" e não indicam prazos, valores nem regras reais.
  *
- * Pode correr-se várias vezes: os registos são encontrados pelo slug e
+ * Pode correr-se várias vezes: os registos são encontrados pelo slug (e serviço) e
  * atualizados, e as ligações são acertadas (incluindo a ordem).
  */
 class ConteudoExemploSeeder extends Seeder
@@ -116,7 +116,7 @@ class ConteudoExemploSeeder extends Seeder
     ];
 
     /**
-     * Categorias com os seus temas por ordem.
+     * Categorias com os seus temas por ordem. Cada serviço que as usa fica com as suas.
      *
      * @var array<string, array{nome: string, temas: list<string>}>
      */
@@ -318,10 +318,10 @@ class ConteudoExemploSeeder extends Seeder
      */
     public function run(): void
     {
-        $ordem = 0;
+        $posicoes = array_flip(array_keys(self::SERVICOS));
         $servicos = collect(self::SERVICOS)->map(fn (array $dados, string $slug) => Servico::updateOrCreate(
             ['slug' => $slug],
-            ['nome' => $dados['nome'], 'descricao' => $dados['descricao'], 'ordem' => ++$ordem, 'ativo' => true, ...$this->ingles('servicos', $slug)],
+            ['nome' => $dados['nome'], 'descricao' => $dados['descricao'], 'ordem' => $posicoes[$slug] + 1, 'ativo' => true, ...$this->ingles('servicos', $slug)],
         ));
 
         // VERSÃO 0: respostas por tipo de pessoa desativadas a pedido do Dr. Joaquim Pombo.
@@ -332,12 +332,11 @@ class ConteudoExemploSeeder extends Seeder
         // ));
 
         $responsaveis = $this->responsaveis();
-        $servicoDe = fn (string $tipo, string $slug): ?int => $servicos->get($responsaveis[$tipo][$slug] ?? '')?->id;
 
         $perguntas = collect(self::PERGUNTAS)->map(fn (array $dados, string $slug) => Pergunta::updateOrCreate(
             ['slug' => $slug],
             [
-                'servico_id' => $servicoDe('perguntas', $slug),
+                'servico_id' => $servicos->get($responsaveis[$slug] ?? '')?->id,
                 'pergunta' => $dados['pergunta'],
                 'resposta' => $dados['resposta'],
                 'publicada' => $dados['publicada'] ?? true,
@@ -359,51 +358,59 @@ class ConteudoExemploSeeder extends Seeder
         //     );
         // }
 
-        $temas = collect(self::TEMAS)->map(function (array $dados, string $slug) use ($perguntas, $servicoDe) {
-            $tema = Tema::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('temas', $slug), 'nome' => $dados['nome'], 'ativo' => true, ...$this->ingles('temas', $slug)]);
-            $tema->perguntas()->sync($this->comOrdem($perguntas, $dados['perguntas']));
+        // Cada serviço tem as suas categorias e os seus temas, mesmo quando têm o mesmo nome
+        // dos de outro. As perguntas é que são as mesmas em todos.
+        foreach ($servicos as $slugServico => $servico) {
+            $temas = collect();
 
-            return $tema;
-        });
+            foreach (self::SERVICOS[$slugServico]['categorias'] as $i => $slugCategoria) {
+                foreach (self::CATEGORIAS[$slugCategoria]['temas'] as $slugTema) {
+                    $temas[$slugTema] ??= $this->tema($servico, $slugTema, $perguntas);
+                }
 
-        $categorias = collect(self::CATEGORIAS)->map(function (array $dados, string $slug) use ($temas, $servicoDe) {
-            $categoria = Categoria::updateOrCreate(['slug' => $slug], ['servico_id' => $servicoDe('categorias', $slug), 'nome' => $dados['nome'], 'ativo' => true, ...$this->ingles('categorias', $slug)]);
-            $categoria->temas()->sync($this->comOrdem($temas, $dados['temas']));
-
-            return $categoria;
-        });
-
-        foreach ($servicos as $slug => $servico) {
-            $servico->categorias()->sync($this->comOrdem($categorias, self::SERVICOS[$slug]['categorias']));
+                $categoria = Categoria::updateOrCreate(
+                    ['servico_id' => $servico->id, 'slug' => $slugCategoria],
+                    ['nome' => self::CATEGORIAS[$slugCategoria]['nome'], 'ordem' => $i + 1, 'ativo' => true, ...$this->ingles('categorias', $slugCategoria)],
+                );
+                $categoria->temas()->sync($this->comOrdem($temas, self::CATEGORIAS[$slugCategoria]['temas']));
+            }
         }
     }
 
     /**
-     * Serviço responsável por cada categoria, tema e pergunta: o primeiro serviço (pela ordem
-     * da página inicial) onde aparece. O que aparece também noutros serviços demonstra a
-     * reutilização: por exemplo, "A bolsa de estudo cobre a propina?" é dos Serviços Académicos
-     * e é usada pela Ação Social.
+     * Tema de um serviço, com as suas perguntas por ordem.
      *
-     * @return array<string, array<string, string>> [tipo => [slug => slug do serviço]]
+     * @param  Collection<string, Pergunta>  $perguntas
+     */
+    private function tema(Servico $servico, string $slug, Collection $perguntas): Tema
+    {
+        $tema = Tema::updateOrCreate(
+            ['servico_id' => $servico->id, 'slug' => $slug],
+            ['nome' => self::TEMAS[$slug]['nome'], 'ativo' => true, ...$this->ingles('temas', $slug)],
+        );
+        $tema->perguntas()->sync($this->comOrdem($perguntas, self::TEMAS[$slug]['perguntas']));
+
+        return $tema;
+    }
+
+    /**
+     * Serviço responsável por cada pergunta: o primeiro serviço (pela ordem da página inicial)
+     * onde aparece. As que aparecem também noutros serviços demonstram a reutilização: por
+     * exemplo, "A bolsa de estudo cobre a propina?" é dos Serviços Académicos e é usada pela
+     * Ação Social.
+     *
+     * @return array<string, string> [slug da pergunta => slug do serviço]
      */
     private function responsaveis(): array
     {
-        $responsaveis = [
-            'categorias' => [],
-            'temas' => [],
-            // O rascunho sem tema não está em nenhum serviço, por isso é indicado aqui.
-            'perguntas' => ['existe-epoca-especial-de-exames' => 'servicos-academicos'],
-        ];
+        // O rascunho sem tema não está em nenhum serviço, por isso é indicado aqui.
+        $responsaveis = ['existe-epoca-especial-de-exames' => 'servicos-academicos'];
 
         foreach (self::SERVICOS as $servico => $dados) {
             foreach ($dados['categorias'] as $categoria) {
-                $responsaveis['categorias'][$categoria] ??= $servico;
-
                 foreach (self::CATEGORIAS[$categoria]['temas'] as $tema) {
-                    $responsaveis['temas'][$tema] ??= $servico;
-
                     foreach (self::TEMAS[$tema]['perguntas'] as $pergunta) {
-                        $responsaveis['perguntas'][$pergunta] ??= $servico;
+                        $responsaveis[$pergunta] ??= $servico;
                     }
                 }
             }

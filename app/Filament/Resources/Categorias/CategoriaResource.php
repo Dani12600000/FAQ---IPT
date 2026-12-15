@@ -34,11 +34,11 @@ class CategoriaResource extends Resource
     protected static ?string $recordTitleAttribute = 'nome';
 
     /**
-     * Um editor vê as categorias do seu serviço e as que usa nos seus serviços.
+     * Um editor só vê as categorias dos seus serviços.
      */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->visiveisPara(auth()->user());
+        return parent::getEloquentQuery()->geridosPor(auth()->user());
     }
 
     public static function form(Schema $schema): Schema

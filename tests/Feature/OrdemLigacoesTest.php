@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Categoria;
 use App\Models\Pergunta;
 use App\Models\Servico;
 use App\Models\Tema;
@@ -34,15 +33,13 @@ class OrdemLigacoesTest extends TestCase
         $this->assertSame(['como-pago', 'qual-e-o-prazo'], $bolsas->perguntas->pluck('slug')->all());
     }
 
-    public function test_categorias_e_temas_seguem_a_ordem_da_ligacao(): void
+    public function test_categorias_e_temas_seguem_a_ordem_definida(): void
     {
         $servico = Servico::create(['nome' => 'Serviços Académicos', 'slug' => 'servicos-academicos']);
-        $matriculas = Categoria::create(['nome' => 'Matrículas', 'slug' => 'matriculas']);
-        $certidoes = Categoria::create(['nome' => 'Certidões', 'slug' => 'certidoes']);
-        $servico->categorias()->attach([
-            $matriculas->id => ['ordem' => 2],
-            $certidoes->id => ['ordem' => 1],
-        ]);
+        $matriculas = $servico->categorias()->create(['nome' => 'Matrículas', 'slug' => 'matriculas', 'ordem' => 2]);
+        $servico->categorias()->create(['nome' => 'Certidões', 'slug' => 'certidoes', 'ordem' => 1]);
+        // Sem ordem indicada, vai para o fim da lista do serviço.
+        $servico->categorias()->create(['nome' => 'Propinas', 'slug' => 'propinas']);
 
         $prazos = Tema::create(['nome' => 'Prazos', 'slug' => 'prazos']);
         $documentos = Tema::create(['nome' => 'Documentos', 'slug' => 'documentos']);
@@ -51,7 +48,7 @@ class OrdemLigacoesTest extends TestCase
             $documentos->id => ['ordem' => 1],
         ]);
 
-        $this->assertSame(['certidoes', 'matriculas'], $servico->categorias->pluck('slug')->all());
+        $this->assertSame(['certidoes', 'matriculas', 'propinas'], $servico->categorias->pluck('slug')->all());
         $this->assertSame(['documentos', 'prazos'], $matriculas->temas->pluck('slug')->all());
         $this->assertSame(2, $matriculas->temas->last()->pivot->ordem);
     }

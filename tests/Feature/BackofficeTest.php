@@ -146,7 +146,7 @@ class BackofficeTest extends TestCase
             'resposta' => '<p>Resposta de exemplo.</p>',
         ]);
 
-        $servico->categorias()->attach($categoria);
+        $servico->categorias()->save($categoria);
         $categoria->temas()->attach($tema);
         $tema->perguntas()->attach($pergunta);
 

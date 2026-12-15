@@ -24,7 +24,7 @@ class CriarVersaoPropriaAction
      */
     public static function make(?Closure $servicoDoTema = null): Action
     {
-        $servicos = fn (Pergunta $record): Collection => static::servicos($record)
+        $servicos = fn (Pergunta $record): Collection => $record->servicosQueAUsam(auth()->user())
             ->when($servicoDoTema, fn (Collection $servicos) => $servicos->where('id', $servicoDoTema()?->id)->values());
 
         return Action::make('criarVersaoPropria')
@@ -56,21 +56,5 @@ class CriarVersaoPropriaAction
 
                 $livewire->redirect(PerguntaResource::getUrl('edit', ['record' => $copia]));
             });
-    }
-
-    /**
-     * Serviços que a pessoa gere e que usam a pergunta (têm temas onde ela aparece),
-     * sem contar o responsável pela pergunta, que a edita diretamente.
-     *
-     * @return Collection<int, Servico>
-     */
-    public static function servicos(Pergunta $pergunta): Collection
-    {
-        return Servico::query()
-            ->geridosPor(auth()->user())
-            ->when($pergunta->servico_id, fn ($query, int $responsavel) => $query->whereKeyNot($responsavel))
-            ->whereIn('id', $pergunta->temas()->pluck('temas.servico_id'))
-            ->orderBy('nome')
-            ->get();
     }
 }

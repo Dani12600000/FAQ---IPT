@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Conteúdo (categoria, tema ou pergunta) com um serviço responsável. Só os editores
- * desse serviço o podem alterar. Os outros serviços podem usá-lo, mas não alterá-lo.
+ * Conteúdo (categoria, tema ou pergunta) com um serviço responsável. Só os editores desse
+ * serviço o podem alterar. As categorias e os temas são só desse serviço; as perguntas podem
+ * também ser usadas nos temas de outros, que não as alteram.
  */
 trait TemServicoResponsavel
 {

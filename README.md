@@ -9,10 +9,11 @@ Prova de conceito feita em voluntariado com o CIS (Centro de Informática e Sist
 Cada resposta é escrita **uma vez** e aparece em todos os sítios onde faz falta.
 
 ```
-Serviço ──N:M── Categoria ──N:M── Tema ──N:M── Pergunta (1 resposta geral + N respostas por tipo de pessoa)
+Serviço ──1:N── Categoria ──N:M── Tema ──N:M── Pergunta (1 resposta geral + N respostas por tipo de pessoa)
+└──────── do mesmo serviço ────────┘          └─ partilhada entre serviços
 ```
 
-A mesma pergunta pode estar em vários temas, o mesmo tema em várias categorias e a mesma categoria em vários serviços. A **ordem** de cada item é guardada na ligação, por isso a mesma pergunta pode ser a 1.ª num tema e a 5.ª noutro. A resposta geral serve todos; quando faz sentido, a pergunta pode ter ainda respostas específicas por tipo de pessoa (ver [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa)).
+**A organização é de cada serviço, as respostas são partilhadas.** Cada categoria e cada tema são de um só serviço, que os cria, muda e ordena à vontade. A mesma pergunta pode estar em vários temas, de vários serviços, e a resposta escreve-se uma só vez. A **ordem** das perguntas é guardada na ligação ao tema, por isso a mesma pergunta pode ser a 1.ª num tema e a 5.ª noutro. A resposta geral serve todos; quando faz sentido, a pergunta pode ter ainda respostas específicas por tipo de pessoa (ver [Respostas por tipo de pessoa](#respostas-por-tipo-de-pessoa)).
 
 ## Índice
 
@@ -112,8 +113,9 @@ O `php artisan db:seed` pode correr várias vezes: não duplica contas nem conte
 app/
   Models/                       Servico, Categoria, Tema, Pergunta, PerguntaVersao, TipoPessoa,
                                 RespostaPorTipo, Pesquisa, Avaliacao, User
-                                + ServicoCategoria, CategoriaTema, TemaPergunta (tabelas de ligação)
+                                + CategoriaTema, TemaPergunta (tabelas de ligação)
     Concerns/TemServicoResponsavel.php   serviço responsável de categorias, temas e perguntas
+    Concerns/TemSlugPorServico.php       slug único dentro do serviço (categorias e temas)
   Http/Controllers/
     FaqController.php           páginas públicas e validação da cadeia de URLs
     PesquisaController.php      página de pesquisa (e resultados enquanto se escreve)
@@ -126,7 +128,9 @@ app/
     Resources/                  backoffice: um recurso por entidade (formulário, tabela, páginas)
     Widgets/                    painel de estatísticas do backoffice
     Forms/CamposComSlug.php     campo de nome + slug gerado automaticamente
-    Forms/CampoServicoResponsavel.php   serviço responsável e ligações limitadas aos serviços do editor
+    Forms/CampoServicoResponsavel.php   serviço de uma categoria, tema ou pergunta
+    Tables/ListaVazia.php       texto de ajuda das listas sem registos
+    Actions/CopiarDeOutroServicoAction.php   copiar uma categoria ou um tema de outro serviço
   Policies/                     quem pode fazer o quê (UserPolicy, ServicoPolicy e ConteudoPolicy
                                 para categorias, temas e perguntas)
   Enums/Papel.php               papéis: admin e editor
@@ -150,14 +154,13 @@ tests/Feature/                  testes
 | Tabela | Campos principais |
 | --- | --- |
 | `servicos` | nome, nome_en, slug (único), descricao, descricao_en, email, telefone, horario, horario_en, pagina_url (contactos, opcionais), **ordem** (ordem na página inicial), ativo |
-| `categorias` | **servico_id** (responsável), nome, nome_en, slug, descricao, descricao_en, ativo |
-| `temas` | **servico_id** (responsável), nome, nome_en, slug, descricao, descricao_en, ativo |
+| `categorias` | **servico_id** (o serviço a que pertence), nome, nome_en, slug (único no serviço), descricao, descricao_en, **ordem** (dentro do serviço), ativo |
+| `temas` | **servico_id** (o serviço a que pertence), nome, nome_en, slug (único no serviço), descricao, descricao_en, ativo |
 | `perguntas` | **servico_id** (responsável), origem_id e origem_versao (versão própria), pergunta, pergunta_en, slug, resposta (HTML), resposta_texto (sem HTML, para a pesquisa), resposta_en, resposta_texto_en, publicada, rever_ate (data de revisão, opcional) |
 | `pergunta_versoes` | pergunta_id, numero, pergunta, resposta, pergunta_en, resposta_en, nota, user_id (autor), created_at |
 | `tipo_pessoas` | nome, nome_en, slug (único), **ordem** (posição no seletor), ativo |
 | `pergunta_tipo_pessoa` | pergunta_id, tipo_pessoa_id, resposta (HTML), resposta_texto (sem HTML, para a pesquisa), resposta_en, resposta_texto_en; o par pergunta/tipo é único |
 | `servico_user` | servico_id, user_id (serviços de cada editor) |
-| `servico_categoria` | servico_id, categoria_id, **ordem** (chave primária no par) |
 | `categoria_tema` | categoria_id, tema_id, **ordem** |
 | `tema_pergunta` | tema_id, pergunta_id, **ordem** |
 | `pesquisas` | termo, resultados, idioma (`pt` ou `en`), created_at |
@@ -166,12 +169,14 @@ tests/Feature/                  testes
 
 Regras:
 
-- **A ordem está nas tabelas de ligação.** Nos modelos, as relações usam `->withPivot('ordem')->orderByPivot('ordem')`. Quando se liga um item sem indicar a ordem, ele vai para o fim da lista (ver os modelos `ServicoCategoria`, `CategoriaTema` e `TemaPergunta`).
+- **Ordem:** a das categorias está em `categorias.ordem`; a dos temas numa categoria e a das perguntas num tema estão nas tabelas de ligação (`->withPivot('ordem')->orderByPivot('ordem')`). Um item novo sem ordem vai para o fim da lista (ver os modelos `Categoria`, `CategoriaTema` e `TemaPergunta`).
+- **Um tema só aparece em categorias do seu serviço.** O backoffice só deixa escolher essas. O serviço de uma categoria ou de um tema não muda depois de criado: para o ter noutro serviço, copia-se.
+- **Slugs:** dois serviços podem ter categorias ou temas com o mesmo slug (`/cis/candidaturas` e `/internacional/candidaturas`). O slug de uma pergunta é único em todo o site, por causa do URL `/p/{pergunta}`.
 - **Ativo / publicada:** o que está desativado ou por publicar não aparece no site nem na API, mas não é apagado. Os filtros estão nos modelos: `Servico::ativos()`, `Categoria::ativas()`, `Tema::ativos()` e `Pergunta::publicadas()`.
 - **Apagar** um item apaga também as suas ligações e, no caso das perguntas, as avaliações e as respostas por tipo; apagar um tipo apaga as respostas desse tipo.
 - **`resposta_texto`** é preenchida automaticamente pelo modelo `Pergunta` sempre que a resposta muda, e pelo modelo `RespostaPorTipo` nas respostas específicas.
 - **Respostas por tipo:** `pergunta_tipo_pessoa` guarda no máximo uma resposta por pergunta e tipo. A resposta geral continua em `perguntas.resposta` e nunca é apagada ao desativar um tipo.
-- **Serviço responsável (`servico_id`):** quem pode alterar o registo. Não decide onde ele aparece (isso são as ligações): uma pergunta da Biblioteca pode aparecer num tema da Ação Social. Se o serviço for apagado, o registo fica sem responsável e só os administradores o alteram.
+- **Serviço (`servico_id`):** quem pode alterar o registo. Numa pergunta não decide onde ela aparece (isso são os temas): uma pergunta da Biblioteca pode aparecer num tema da Ação Social. Se o serviço for apagado, o registo fica sem responsável e só os administradores o alteram.
 - **Versões:** o modelo `Pergunta` guarda uma cópia em `pergunta_versoes` ao criar e sempre que o texto da pergunta ou da resposta muda (mudar o slug, o responsável ou o estado de publicação não conta). Repor uma versão antiga cria uma versão nova com a nota "Reposição da versão N".
 
 ## Respostas por tipo de pessoa
@@ -236,7 +241,8 @@ O URL guarda o caminho por onde a pessoa chegou:
 Em `/admin` (Filament).
 
 - **Serviços, Categorias, Temas e Perguntas:** criar, editar, ativar/desativar e publicar/despublicar (diretamente na lista).
-- **Ligações a partir da própria entidade:** na pergunta escolhem-se os temas, no tema as categorias e na categoria os serviços.
+- **Organização:** na página de um serviço criam-se e ordenam-se as suas categorias; na de uma categoria, os seus temas; na de um tema, escolhem-se as perguntas, que podem ser de qualquer serviço (**"Adicionar pergunta"**). Também se podem escolher a partir do outro lado: na pergunta os temas, no tema as categorias.
+- **Copiar de outro serviço:** na página de um serviço, **"Copiar categoria de outro serviço"**; na de uma categoria, **"Copiar tema de outro serviço"**. Serve de ponto de partida: fica uma cópia independente, com as mesmas perguntas (que não são copiadas). O código está em `copiarPara()`, nos modelos `Categoria` e `Tema`.
 - **Ordenar:** dentro de um serviço, categoria ou tema, na tabela do fundo da página de edição, botão **"Reordenar registos"**. Arrasta-se ou usam-se as setas do teclado. A lista de serviços também se reordena.
 - **Tipos de pessoa** (em **Conteúdo → Tipos de pessoa**): criar, editar, desativar e ordenar os tipos usados no seletor do site.
 - **Resposta** com editor de texto rico (negrito, itálico, ligações, títulos, listas), na resposta geral e em cada resposta por tipo.
@@ -246,17 +252,20 @@ Em `/admin` (Filament).
 - **Data de revisão:** ao editar uma pergunta, o campo opcional **"Rever até"** indica até quando a resposta deve ser revista. O widget "Respostas a rever" mostra as que têm essa data já passada ou nos próximos 30 dias; cada editor vê só as do seu serviço.
 - **Papéis:** o **administrador** gere tudo, incluindo utilizadores e serviços. O **editor** gere só o conteúdo e não vê o menu Utilizadores.
 - **Editores por serviço:** o administrador atribui a cada editor um ou mais serviços (em Utilizadores). O editor:
-  - só altera as categorias, temas e perguntas cujo **serviço responsável** é um dos seus, e só altera os seus serviços (não cria, apaga nem reordena serviços);
-  - vê nas listas o seu conteúdo e o de outros serviços que usa (por exemplo, uma pergunta da Biblioteca num tema seu), mas este último não o pode abrir nem publicar/despublicar;
-  - pode **usar** conteúdo de outros serviços: nas tabelas "Adicionar tema/pergunta" de um registo seu aparece tudo, com o serviço responsável entre parênteses;
-  - nos campos "Aparece nos…" só vê as suas opções; ao gravar, as ligações feitas por outros serviços mantêm-se.
+  - só vê e altera os seus serviços e as categorias e os temas deles (não cria, apaga nem reordena serviços);
+  - vê as perguntas do seu serviço e as de outros que usa nos seus temas. Estas aparecem com **"De outro serviço"** por baixo do responsável: não as altera nem publica/despublica, mas carregar na linha mostra a resposta;
+  - pode usar qualquer pergunta nos seus temas: em "Adicionar pergunta" aparecem todas, com o serviço responsável entre parênteses.
+- **No meu serviço:** na lista de Perguntas, as de outro serviço têm este botão, com o que o editor pode fazer sem mudar nada no outro:
+  - **Ver resposta**;
+  - **Criar versão própria:** uma cópia da pergunta e da resposta, para alterar (ver abaixo);
+  - **Retirar do meu serviço:** tira a pergunta dos temas do seu serviço. Para a voltar a pôr, usa-se "Adicionar pergunta" no tema.
 - **Perguntas parecidas:** ao criar uma pergunta, depois de escrever o texto aparece "Já existe uma pergunta parecida?" com as perguntas mais semelhantes de qualquer serviço (com o responsável, a percentagem e o início da resposta). Se uma delas for a mesma, escolhe-se e indica-se em que temas seus deve aparecer: não se cria uma pergunta nova, liga-se a existente, e a resposta continua a ser mantida pelo serviço responsável. Se a pergunta escolhida não tiver responsável, passa a ser do serviço do primeiro tema escolhido. Se não for, fica "Não, é uma pergunta nova". A comparação está em `App\Services\PerguntasSemelhantes`: compara as palavras da pergunta sem acentos, sem palavras vazias ("como", "posso"…) e pelas 5 primeiras letras (para "renovo" e "renovar" contarem como iguais). O limiar está em `PerguntasSemelhantes::LIMIAR`.
-- **Versão própria (ramo de uma pergunta):** se um serviço usa uma pergunta de outro e quer uma resposta diferente, carrega em **"Criar versão própria"** na linha dessa pergunta, na lista de Perguntas ou na tabela "Perguntas deste tema" de um tema seu (se o editor tiver vários serviços a usá-la, escolhe para qual é a cópia). A ação está em `App\Filament\Resources\Perguntas\Actions\CriarVersaoPropriaAction`. Fica uma cópia, do seu serviço, no lugar da original (na mesma posição) nos temas desse serviço. A original não muda para os outros. A cópia guarda de onde veio (`origem_id`) e a versão da original em que as duas eram iguais (`origem_versao`, a base comum). Na página de edição da cópia, o menu **"Versão própria"** permite:
+- **Versão própria (ramo de uma pergunta):** se um serviço usa uma pergunta de outro e quer uma resposta diferente, carrega em **"Criar versão própria"** no botão "No meu serviço" da lista de Perguntas ou na tabela "Perguntas deste tema" de um tema seu (se o editor tiver vários serviços a usá-la, escolhe para qual é a cópia). A ação está em `App\Filament\Resources\Perguntas\Actions\CriarVersaoPropriaAction`. Fica uma cópia, do seu serviço, no lugar da original (na mesma posição) nos temas desse serviço. A original não muda para os outros. A cópia guarda de onde veio (`origem_id`) e a versão da original em que as duas eram iguais (`origem_versao`, a base comum). Na página de edição da cópia, o menu **"Versão própria"** permite:
   - **Comparar com a original:** a base comum, a original agora e a cópia, lado a lado;
   - **Trazer o texto da original** ou **Manter o meu texto**, quando a original mudou (o aviso no topo da página diz quando);
   - **Voltar a usar a original:** nos temas onde a cópia aparece volta a aparecer a original, e a cópia fica por publicar e sem temas, com o seu histórico.
 
-  Esta funcionalidade está **congelada** até se decidir se fica, porque reintroduz respostas duplicadas. Com `FAQ_VERSAO_PROPRIA=false` no `.env` desaparecem do backoffice a ação de criar e o menu "Versão própria". As cópias que já existam continuam a aparecer no site como perguntas normais.
+  Ainda falta decidir com o Dr. Joaquim Pombo se esta funcionalidade fica, porque reintroduz respostas duplicadas. Com `FAQ_VERSAO_PROPRIA=false` no `.env` desaparecem do backoffice a ação de criar e o menu "Versão própria". As cópias que já existam continuam a aparecer no site como perguntas normais.
 - **Histórico de versões:** ao editar uma pergunta, a tabela "Histórico de versões" mostra cada versão (autor, data e nota), permite **Ver** o texto dessa versão e **Repor** uma versão antiga.
 
 ## API JSON
@@ -266,7 +275,7 @@ Pública, só de leitura, com o prefixo `/api`. Só devolve conteúdo ativo/publ
 | Pedido | Devolve |
 | --- | --- |
 | `GET /api/servicos` | serviços ativos, pela ordem da página inicial |
-| `GET /api/servicos/{servico}` | árvore completa do serviço: categorias → temas → perguntas, pela ordem de cada ligação |
+| `GET /api/servicos/{servico}` | árvore completa do serviço: categorias → temas → perguntas, pela ordem definida no backoffice |
 | `GET /api/perguntas/{pergunta}` | pergunta, resposta e todos os caminhos onde aparece |
 | `GET /api/pesquisa?q={termo}` | perguntas com todas as palavras do termo (mínimo 2 caracteres, máximo 20 resultados). Aceita `&servico={slug}` para limitar a pesquisa a um serviço e `&tipo_pessoa={slug}` para escolher a resposta |
 
@@ -351,7 +360,7 @@ Quem passa o limite recebe o erro `429 Too Many Requests`.
 php artisan test
 ```
 
-Cobrem, entre outros: a validação da cadeia de URLs, a ordem nas tabelas de ligação, a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, a versão em inglês (`IdiomaTest`), o "foi útil?", o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
+Cobrem, entre outros: a validação da cadeia de URLs, a ordem, as categorias e os temas de cada serviço (incluindo a migração que os separou), a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, a versão em inglês (`IdiomaTest`), o "foi útil?", o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
 
 Os testes correm numa base **SQLite em memória** (ver `phpunit.xml`): são rápidos e não tocam no MySQL. **Atenção:** o SQLite não se comporta exatamente como o MySQL:
 
@@ -420,7 +429,8 @@ Resumo dos passos específicos deste projeto. O resto segue o [guia de deploymen
 - **Pesquisa com `LIKE`:** procura o texto tal como está escrito. No MySQL ignora maiúsculas e acentos ("acao" encontra "ação"), mas "propinas" não encontra "propina" (singular). Para algo mais tolerante, o passo seguinte seria um índice `FULLTEXT` do MySQL ou um motor de pesquisa (por exemplo, Laravel Scout).
 - **Perguntas parecidas sem serviços externos:** a comparação é feita em PHP, palavra a palavra, contra todas as perguntas. É instantânea com algumas centenas de perguntas e não envia texto para fora. Não percebe sinónimos ("propina" e "mensalidade"); para isso seria preciso um modelo de linguagem (embeddings).
 - **Visitante é o padrão, não um tipo:** a resposta geral não é duplicada como resposta específica. Assim, criar, desativar ou apagar tipos não muda o que quem não escolhe nada vê, e um tipo sem resposta própria usa sempre a resposta geral.
-- **Só o serviço responsável altera um registo partilhado:** se a Ação Social usa uma pergunta da Biblioteca e quer outra resposta, cria uma versão própria.
+- **Só as perguntas são partilhadas** (decisão do Daniel, 15 dez 2026, a confirmar com o Dr. Joaquim Pombo). Antes, uma categoria ou um tema podiam ser de vários serviços, mas nenhum o podia reorganizar sem mudar os outros. A migração `2026_12_15_100000` separou o que estava partilhado: cada serviço ficou com a sua cópia, nos mesmos endereços. Em contrapartida, um tema novo num serviço não aparece nos outros.
+- **Só o serviço responsável altera uma pergunta partilhada:** se a Ação Social usa uma pergunta da Biblioteca e quer outra resposta, cria uma versão própria.
 - **Versões próprias são perguntas normais:** cada uma tem a sua página no site, o seu responsável e o seu histórico, por isso o site, a API e a pesquisa não precisaram de mudar. A comparação mostra os textos lado a lado, sem marcar as palavras alteradas.
 - **Juntar perguntas repetidas** escritas à parte por serviços diferentes (sem serem versão própria uma da outra) ainda não existe. "Voltar a usar a original" já faz isto para as versões próprias.
 - **Sem Sanctum:** a API é pública e só de leitura, por isso o `routes/api.php` foi registado à mão em `bootstrap/app.php`, sem o `php artisan install:api` (que instala o Sanctum).

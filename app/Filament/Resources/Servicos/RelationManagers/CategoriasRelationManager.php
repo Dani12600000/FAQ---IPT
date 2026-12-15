@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\Servicos\RelationManagers;
 
+use App\Filament\Actions\CopiarDeOutroServicoAction;
 use App\Filament\Resources\Categorias\CategoriaResource;
 use App\Models\Categoria;
-use Filament\Actions\AttachAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DetachAction;
-use Filament\Actions\DetachBulkAction;
+use Filament\Actions\Action;
+use Filament\Actions\EditAction;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -26,36 +25,31 @@ class CategoriasRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return $table
-            ->description('Para mudar a ordem das categorias neste serviço, carregue no botão "Reordenar registos" (as setas) e arraste as linhas.')
+            ->description('Para mudar a ordem das categorias, carregue no botão "Reordenar registos" (as setas) e arraste as linhas. Para uma categoria deixar de aparecer no site, abra-a e desligue "Ativa".')
+            ->emptyStateDescription('Crie a primeira categoria ou copie uma de outro serviço, nos botões em cima.')
             ->recordTitleAttribute('nome')
             ->reorderable('ordem')
-            // Uma categoria de outro serviço pode ser usada aqui, mas só o responsável a abre para editar.
-            ->recordUrl(fn (Categoria $record): ?string => auth()->user()->can('update', $record) ? CategoriaResource::getUrl('edit', ['record' => $record]) : null)
+            ->recordUrl(fn (Categoria $record): string => CategoriaResource::getUrl('edit', ['record' => $record]))
             ->columns([
                 TextColumn::make('nome')
-                    ->label('Nome'),
-                TextColumn::make('servico.nome')
-                    ->label('Responsável')
-                    ->placeholder('Sem responsável'),
+                    ->label('Nome')
+                    ->wrap(),
+                TextColumn::make('temas_count')
+                    ->label('Temas')
+                    ->counts('temas'),
                 IconColumn::make('ativo')
                     ->label('Ativa')
                     ->boolean(),
             ])
             ->headerActions([
-                AttachAction::make()
-                    ->label('Adicionar categoria')
-                    ->multiple()
-                    ->preloadRecordSelect(),
+                Action::make('criarCategoria')
+                    ->label('Criar categoria')
+                    ->url(fn (): string => CategoriaResource::getUrl('create', ['servico' => $this->getOwnerRecord()->id])),
+                CopiarDeOutroServicoAction::categoria(fn () => $this->getOwnerRecord()),
             ])
             ->recordActions([
-                DetachAction::make()
-                    ->label('Retirar'),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DetachBulkAction::make()
-                        ->label('Retirar selecionadas'),
-                ]),
+                EditAction::make()
+                    ->url(fn (Categoria $record): string => CategoriaResource::getUrl('edit', ['record' => $record])),
             ]);
     }
 }

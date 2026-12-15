@@ -10,6 +10,7 @@ use Dedoc\Scramble\Attributes\PathParameter;
 use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 // Os atributos #[Group], #[PathParameter], ... e os comentários dos métodos alimentam a
@@ -33,7 +34,7 @@ class ServicoController extends Controller
      * Árvore de um serviço
      *
      * Árvore completa: categorias → temas → perguntas, só com o que está
-     * ativo/publicado e pela ordem definida em cada ligação (campo `ordem`).
+     * ativo/publicado e pela ordem definida em cada nível (campo `ordem`).
      *
      * VERSÃO 0 (tipos de pessoa desativados): com `tipo_pessoa`, cada pergunta usa a
      * resposta desse tipo; sem resposta própria, ou sem o parâmetro, usa a resposta
@@ -48,7 +49,7 @@ class ServicoController extends Controller
     {
         $servico = Servico::ativos()
             ->where('slug', $servico)
-            ->with(['categorias' => fn (BelongsToMany $categorias) => $categorias
+            ->with(['categorias' => fn (HasMany $categorias) => $categorias
                 ->ativas()
                 ->with(['temas' => fn (BelongsToMany $temas) => $temas
                     ->ativos()

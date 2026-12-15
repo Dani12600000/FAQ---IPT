@@ -155,6 +155,30 @@ class Pergunta extends Model
     }
 
     /**
+     * Serviços que a pessoa gere e que usam a pergunta (têm temas onde ela aparece), sem
+     * contar o responsável, que a altera diretamente.
+     *
+     * @return Collection<int, Servico>
+     */
+    public function servicosQueAUsam(User $user): Collection
+    {
+        return Servico::query()
+            ->geridosPor($user)
+            ->when($this->servico_id, fn (Builder $query, int $responsavel) => $query->whereKeyNot($responsavel))
+            ->whereIn('id', $this->temas()->pluck('temas.servico_id'))
+            ->orderBy('nome')
+            ->get();
+    }
+
+    /**
+     * Retira a pergunta dos temas de um serviço. Nos outros serviços continua igual.
+     */
+    public function retirarDe(Servico $servico): void
+    {
+        $this->temas()->detach($this->temas()->where('temas.servico_id', $servico->id)->pluck('temas.id'));
+    }
+
+    /**
      * Se a original mudou desde que esta se separou dela (ou desde a última vez que se viram as alterações).
      */
     public function origemMudou(): bool
@@ -361,15 +385,14 @@ class Pergunta extends Model
             ->ativos()
             ->with(['categorias' => fn (BelongsToMany $categorias) => $categorias
                 ->ativas()
-                ->with(['servicos' => fn (BelongsToMany $servicos) => $servicos->ativos()]),
+                ->whereHas('servico', fn (Builder $servico) => $servico->ativos())
+                ->with('servico'),
             ])
             ->get();
 
         return $temas
-            ->flatMap(fn (Tema $tema) => $tema->categorias->flatMap(
-                fn (Categoria $categoria) => $categoria->servicos->map(
-                    fn (Servico $servico) => ['servico' => $servico, 'categoria' => $categoria, 'tema' => $tema],
-                ),
+            ->flatMap(fn (Tema $tema) => $tema->categorias->map(
+                fn (Categoria $categoria) => ['servico' => $categoria->servico, 'categoria' => $categoria, 'tema' => $tema],
             ))
             ->sortBy(fn (array $caminho) => [$caminho['servico']->ordem, $caminho['categoria']->nome, $caminho['tema']->nome])
             ->values();
@@ -421,7 +444,7 @@ class Pergunta extends Model
             ->ativos()
             ->whereHas('categorias', fn (Builder $c) => $c
                 ->ativas()
-                ->whereHas('servicos', fn (Builder $s) => $s
+                ->whereHas('servico', fn (Builder $s) => $s
                     ->ativos()
                     ->whereKey($servico->id))));
     }

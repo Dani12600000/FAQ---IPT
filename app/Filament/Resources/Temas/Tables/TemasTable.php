@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Temas\Tables;
 
+use App\Filament\Tables\ListaVazia;
 use App\Models\Tema;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -11,6 +12,7 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class TemasTable
 {
@@ -18,24 +20,28 @@ class TemasTable
     {
         return $table
             ->defaultSort('nome')
+            ->emptyStateDescription(fn (): string => ListaVazia::ajuda(Tema::class, 'um tema', 'Criar tema'))
             ->columns([
                 TextColumn::make('nome')
                     ->label('Nome')
+                    ->wrap()
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('servico.nome')
-                    ->label('Responsável')
-                    ->placeholder('Sem responsável'),
+                    ->label('Serviço')
+                    ->placeholder('Sem serviço')
+                    ->wrap()
+                    // Quem só gere um serviço não precisa desta coluna.
+                    ->visible(fn (): bool => auth()->user()->isAdmin() || auth()->user()->servicos->count() > 1),
                 TextColumn::make('categorias.nome')
                     ->label('Categorias')
-                    ->badge(),
+                    ->badge()
+                    ->wrap(),
                 TextColumn::make('perguntas_count')
                     ->label('Perguntas')
                     ->counts('perguntas'),
                 ToggleColumn::make('ativo')
-                    ->label('Ativo')
-                    // Um tema de outro serviço aparece na lista, mas só o responsável o altera.
-                    ->disabled(fn (Tema $record): bool => auth()->user()->cannot('update', $record)),
+                    ->label('Ativo'),
                 TextColumn::make('updated_at')
                     ->label('Atualizado em')
                     ->dateTime()
@@ -44,12 +50,12 @@ class TemasTable
             ])
             ->filters([
                 SelectFilter::make('servico')
-                    ->label('Responsável')
+                    ->label('Serviço')
                     ->relationship('servico', 'nome')
                     ->preload(),
                 SelectFilter::make('categorias')
                     ->label('Categoria')
-                    ->relationship('categorias', 'nome')
+                    ->relationship('categorias', 'nome', fn (Builder $query): Builder => $query->geridosPor(auth()->user()))
                     ->preload(),
                 TernaryFilter::make('ativo')
                     ->label('Ativo'),

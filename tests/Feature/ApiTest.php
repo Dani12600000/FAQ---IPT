@@ -28,7 +28,7 @@ class ApiTest extends TestCase
         $this->servico = Servico::create(['nome' => 'Biblioteca', 'slug' => 'biblioteca', 'ordem' => 1]);
         $this->categoria = Categoria::create(['nome' => 'Empréstimos', 'slug' => 'emprestimos']);
         $this->tema = Tema::create(['nome' => 'Renovações', 'slug' => 'renovacoes']);
-        $this->servico->categorias()->attach($this->categoria);
+        $this->servico->categorias()->save($this->categoria);
         $this->categoria->temas()->attach($this->tema);
 
         $this->tema->perguntas()->attach([
@@ -154,7 +154,7 @@ class ApiTest extends TestCase
         $outroServico = Servico::create(['nome' => 'Ação Social', 'slug' => 'acao-social']);
         $outraCategoria = Categoria::create(['nome' => 'Apoios', 'slug' => 'apoios']);
         $outroTema = Tema::create(['nome' => 'Bolsas', 'slug' => 'bolsas']);
-        $outroServico->categorias()->attach($outraCategoria);
+        $outroServico->categorias()->save($outraCategoria);
         $outraCategoria->temas()->attach($outroTema);
         $outroTema->perguntas()->attach([
             Pergunta::firstWhere('slug', 'como-renovo')->id,

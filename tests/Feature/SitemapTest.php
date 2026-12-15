@@ -27,7 +27,7 @@ class SitemapTest extends TestCase
         $this->categoria = Categoria::create(['nome' => 'Bolsas', 'slug' => 'bolsas']);
         $this->tema = Tema::create(['nome' => 'Candidatura', 'slug' => 'candidatura']);
 
-        $this->servico->categorias()->attach($this->categoria);
+        $this->servico->categorias()->save($this->categoria);
         $this->categoria->temas()->attach($this->tema);
         $this->tema->perguntas()->attach(Pergunta::create([
             'pergunta' => 'Como me candidato?',
@@ -53,7 +53,7 @@ class SitemapTest extends TestCase
     public function test_o_sitemap_nao_tem_o_que_esta_inativo_ou_por_publicar(): void
     {
         $inativa = Categoria::create(['nome' => 'Inativa', 'slug' => 'inativa', 'ativo' => false]);
-        $this->servico->categorias()->attach($inativa);
+        $this->servico->categorias()->save($inativa);
         Servico::create(['nome' => 'Inativo', 'slug' => 'inativo', 'ativo' => false]);
         Pergunta::create(['pergunta' => 'Rascunho?', 'slug' => 'rascunho', 'resposta' => '<p>Ok</p>', 'publicada' => false]);
 

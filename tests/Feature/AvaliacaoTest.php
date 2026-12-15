@@ -81,7 +81,7 @@ class AvaliacaoTest extends TestCase
         $outro = Servico::create(['nome' => 'Ação Social', 'slug' => 'acao-social', 'email' => 'social@example.com']);
         $categoria = Categoria::create(['nome' => 'Bolsas', 'slug' => 'bolsas']);
         $tema = Tema::create(['nome' => 'Candidatura', 'slug' => 'candidatura']);
-        $outro->categorias()->attach($categoria);
+        $outro->categorias()->save($categoria);
         $categoria->temas()->attach($tema);
         $tema->perguntas()->attach($this->pergunta);
 

@@ -39,7 +39,7 @@ class UserForm
                     ->relationship('servicos', 'nome')
                     ->multiple()
                     ->preload()
-                    ->helperText('O editor só altera o conteúdo destes serviços. Pode usar (mas não alterar) perguntas, temas e categorias de outros serviços.')
+                    ->helperText('O editor só altera o conteúdo destes serviços. Nos seus temas, pode usar perguntas de outros serviços.')
                     // O administrador gere todos os serviços, por isso não precisa desta lista.
                     ->visible(fn (Get $get): bool => $get('papel') !== Papel::Admin && $get('papel') !== Papel::Admin->value),
                 TextInput::make('password')

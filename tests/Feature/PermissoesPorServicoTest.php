@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Filament\Resources\Perguntas\Pages\CreatePergunta;
 use App\Filament\Resources\Perguntas\Pages\EditPergunta;
 use App\Filament\Resources\Perguntas\Pages\ListPerguntas;
+use App\Filament\Resources\Temas\Pages\ListTemas;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Models\Pergunta;
 use App\Models\Servico;
@@ -62,6 +63,44 @@ class PermissoesPorServicoTest extends TestCase
         Livewire::test(ListPerguntas::class)
             ->assertCanSeeTableRecords([$propria, $usada])
             ->assertCanNotSeeTableRecords([$alheia]);
+    }
+
+    public function test_a_lista_diz_o_que_e_de_outro_servico_e_deixa_ler_a_resposta(): void
+    {
+        $propria = $this->pergunta('Como renovo um empréstimo?', $this->biblioteca);
+        $usada = $this->pergunta('Quem pode usar as cantinas?', $this->acaoSocial);
+        $this->tema('Requisições', $this->biblioteca)->perguntas()->attach($usada);
+
+        Livewire::test(ListPerguntas::class)
+            ->assertSee('Estão aqui as perguntas do seu serviço')
+            ->assertSee('Carregue numa pergunta para a abrir.')
+            ->assertTableColumnHasDescription('servico.nome', 'De outro serviço', $usada)
+            ->assertTableColumnDoesNotHaveDescription('servico.nome', 'De outro serviço', $propria)
+            ->assertTableActionHidden('verResposta', $propria)
+            ->assertTableActionVisible('verResposta', $usada)
+            ->mountTableAction('verResposta', $usada)
+            ->assertMountedActionModalSee(['Esta pergunta é da responsabilidade de Ação Social.', 'Resposta de exemplo.']);
+    }
+
+    public function test_uma_lista_vazia_explica_o_que_fazer(): void
+    {
+        Livewire::test(ListTemas::class)->assertSee('Para criar um tema, use o botão «Criar tema», em cima.');
+
+        // Sem serviço, o editor não pode criar nada: o texto diz-lhe a quem pedir ajuda.
+        $this->actingAs(User::factory()->create());
+        Livewire::test(ListTemas::class)
+            ->assertSee('Ainda não tem nenhum serviço atribuído')
+            ->assertDontSee('use o botão «Criar tema»');
+    }
+
+    public function test_o_admin_nao_ve_a_explicacao_para_editores(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+        $this->pergunta('Como renovo um empréstimo?', $this->biblioteca);
+
+        Livewire::test(ListPerguntas::class)
+            ->assertDontSee('Estão aqui as perguntas do seu serviço')
+            ->assertDontSee('De outro serviço');
     }
 
     public function test_nao_publica_nem_apaga_perguntas_de_outros_servicos(): void

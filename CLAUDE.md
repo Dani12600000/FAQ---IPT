@@ -15,12 +15,13 @@ FAQ para o Instituto Politécnico de Tomar (IPT), feito no âmbito de voluntaria
 Cada resposta é escrita **uma vez** e aparece em todos os sítios onde faz falta.
 
 ```
-Serviço ──N:M── Categoria ──N:M── Tema ──N:M── Pergunta (+ 1 resposta)
+Serviço ──1:N── Categoria ──N:M── Tema ──N:M── Pergunta (+ 1 resposta)
 ```
 
-- Um serviço tem várias categorias; uma categoria pode estar em vários serviços.
-- Uma categoria tem vários temas; um tema pode estar em várias categorias.
-- Um tema tem várias perguntas; uma pergunta pode estar em vários temas.
+- **A organização é de cada serviço, as respostas são partilhadas** (mudança pedida pelo Daniel a 15 dez 2026; falta confirmar com o Dr. Joaquim Pombo).
+- Um serviço tem várias categorias; uma categoria é de um só serviço.
+- Uma categoria tem vários temas; um tema é de um só serviço e pode estar em várias categorias desse serviço.
+- Um tema tem várias perguntas; uma pergunta pode estar em vários temas, de qualquer serviço.
 - Cada pergunta tem exatamente 1 resposta → a resposta é uma **coluna** da pergunta, não uma tabela.
 
 ## Stack
@@ -61,10 +62,9 @@ DB_PASSWORD=   # o Daniel preenche
 | Tabela | Campos |
 | --- | --- |
 | `servicos` | id, nome, slug (único), descricao (nullable), ordem, ativo, timestamps |
-| `categorias` | id, nome, slug (único), descricao (nullable), ativo, timestamps |
-| `temas` | id, nome, slug (único), descricao (nullable), ativo, timestamps |
+| `categorias` | id, servico_id, nome, slug (único no serviço), descricao (nullable), ordem, ativo, timestamps |
+| `temas` | id, servico_id, nome, slug (único no serviço), descricao (nullable), ativo, timestamps |
 | `perguntas` | id, pergunta, slug (único), resposta (longText, HTML), publicada, timestamps |
-| `servico_categoria` | servico_id, categoria_id, ordem — chave única no par |
 | `categoria_tema` | categoria_id, tema_id, ordem — chave única no par |
 | `tema_pergunta` | tema_id, pergunta_id, ordem — chave única no par |
 | `pesquisas` | id, termo, resultados (int), created_at |
@@ -72,7 +72,7 @@ DB_PASSWORD=   # o Daniel preenche
 | `users` | padrão do Laravel + `papel` (admin, editor) |
 
 Regras:
-- **A ordem fica nas tabelas de ligação**, não nas entidades. A mesma pergunta pode ser a 1.ª num tema e a 5.ª noutro.
+- **A ordem dos temas e das perguntas fica nas tabelas de ligação**, não nas entidades (a das categorias fica em `categorias.ordem`). A mesma pergunta pode ser a 1.ª num tema e a 5.ª noutro.
 - Relações `belongsToMany` com `->withPivot('ordem')->orderByPivot('ordem')`.
 - Itens com `ativo = false` / `publicada = false` não aparecem no site nem na API.
 - Slugs gerados a partir do nome, editáveis.
@@ -118,8 +118,8 @@ GET /api/pesquisa?q=&servico=       filtro opcional pelo serviço onde a pergunt
 ## Backoffice (Filament)
 
 - CRUD de Serviços, Categorias, Temas e Perguntas.
-- **Ligações a partir da própria entidade:** ao editar uma pergunta, escolhem-se os temas onde aparece; ao editar um tema, as categorias; ao editar uma categoria, os serviços.
-- **Ordenação por arrastar** dentro de cada serviço, categoria e tema, gravando o `ordem` da tabela de ligação.
+- **Ligações a partir da própria entidade:** ao editar uma pergunta, escolhem-se os temas onde aparece; ao editar um tema, as categorias do seu serviço. Uma categoria ou um tema de outro serviço copia-se como ponto de partida.
+- **Ordenação por arrastar** dentro de cada serviço, categoria e tema, gravando o `ordem`.
 - Editor de texto rico para a resposta (negrito, listas, ligações).
 - Ativar/desativar e publicar/despublicar sem apagar.
 - Pré-visualização da pergunta.
@@ -132,7 +132,7 @@ GET /api/pesquisa?q=&servico=       filtro opcional pelo serviço onde a pergunt
 
 ## Dados de exemplo (seeders)
 
-- Criar alguns serviços, categorias, temas e perguntas **plausíveis** para um politécnico (por exemplo, Serviços Académicos, Ação Social, Biblioteca, Internacional), com várias ligações partilhadas para demonstrar o N:M.
+- Criar alguns serviços, categorias, temas e perguntas **plausíveis** para um politécnico (por exemplo, Serviços Académicos, Ação Social, Biblioteca, Internacional), com várias perguntas partilhadas entre serviços para demonstrar a reutilização.
 - **Não inventar informação oficial do IPT** (prazos, valores, regras). As respostas de exemplo devem dizer claramente que são exemplo, por exemplo começando com "Resposta de exemplo:".
 - Um utilizador admin para testes (credenciais só no seeder/README, nunca em produção).
 

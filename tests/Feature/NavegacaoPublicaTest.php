@@ -37,7 +37,7 @@ class NavegacaoPublicaTest extends TestCase
             'publicada' => true,
         ]);
 
-        $this->servico->categorias()->attach($this->categoria);
+        $this->servico->categorias()->save($this->categoria);
         $this->categoria->temas()->attach($this->tema);
         $this->tema->perguntas()->attach($this->pergunta);
     }
@@ -63,7 +63,7 @@ class NavegacaoPublicaTest extends TestCase
         $outroServico = Servico::create(['nome' => 'Biblioteca', 'slug' => 'biblioteca']);
         $outraCategoria = Categoria::create(['nome' => 'Empréstimos', 'slug' => 'emprestimos']);
         $outroTema = Tema::create(['nome' => 'Renovações', 'slug' => 'renovacoes']);
-        $outroServico->categorias()->attach($outraCategoria);
+        $outroServico->categorias()->save($outraCategoria);
         $outraCategoria->temas()->attach($outroTema);
 
         // Cada item existe, mas não pertence ao anterior.
@@ -139,7 +139,11 @@ class NavegacaoPublicaTest extends TestCase
     public function test_mostra_os_outros_caminhos_onde_a_pergunta_aparece(): void
     {
         $internacional = Servico::create(['nome' => 'Internacional', 'slug' => 'internacional']);
-        $internacional->categorias()->attach($this->categoria);
+        // As categorias e os temas são de cada serviço (podem ter os mesmos slugs); a pergunta é a mesma.
+        $bolsas = $internacional->categorias()->create(['nome' => 'Bolsas', 'slug' => 'bolsas']);
+        $candidatura = Tema::create(['servico_id' => $internacional->id, 'nome' => 'Candidatura', 'slug' => 'candidatura']);
+        $bolsas->temas()->attach($candidatura);
+        $candidatura->perguntas()->attach($this->pergunta);
 
         $this->get('/acao-social/bolsas/candidatura/como-me-candidato')
             ->assertSee('Também aparece em')

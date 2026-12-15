@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['nome', 'nome_en', 'slug', 'descricao', 'descricao_en', 'email', 'telefone', 'horario', 'horario_en', 'pagina_url', 'ordem', 'ativo'])]
 class Servico extends Model
@@ -39,14 +40,11 @@ class Servico extends Model
     /**
      * Categorias do serviço, pela ordem definida neste serviço.
      *
-     * @return BelongsToMany<Categoria, $this>
+     * @return HasMany<Categoria, $this>
      */
-    public function categorias(): BelongsToMany
+    public function categorias(): HasMany
     {
-        return $this->belongsToMany(Categoria::class, 'servico_categoria')
-            ->using(ServicoCategoria::class)
-            ->withPivot('ordem')
-            ->orderByPivot('ordem');
+        return $this->hasMany(Categoria::class)->orderBy('ordem');
     }
 
     /**
