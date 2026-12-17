@@ -19,7 +19,9 @@
     --cor-foco: #d97706;
     --cor-sucesso: #166534;
     --cor-erro: #b42318;
+    /* VERSÃO 0: gamificação desativada.
     --cor-estrela: #e0a100;
+    */
 
     --letra: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     --largura: 64rem;
@@ -1094,7 +1096,8 @@ main:focus {
     cursor: pointer;
 }
 
-/* Estrelas pelos contributos (contadas só no browser da pessoa). */
+/* VERSÃO 0: gamificação (estrelas e confetes) desativada (ver components/avaliacao.blade.php).
+   Estrelas pelos contributos (contadas só no browser da pessoa).
 
 .avaliacao-contributos {
     margin-top: 1rem;
@@ -1126,7 +1129,7 @@ main:focus {
     color: var(--cor-texto-suave);
 }
 
-/* Linha que liga cada estrela à anterior. */
+(Linha que liga cada estrela à anterior.)
 .avaliacao-estrelas li + li::before {
     content: "";
     position: absolute;
@@ -1163,7 +1166,7 @@ main:focus {
     animation: saltar 600ms ease-out;
 }
 
-/* Confetes (avaliacao.js). Saem do centro da caixa e não apanham cliques. */
+(Confetes (avaliacao.js). Saem do centro da caixa e não apanham cliques.)
 
 .confetes {
     position: absolute;
@@ -1215,6 +1218,7 @@ main:focus {
         transform: scale(0.9) rotate(6deg);
     }
 }
+*/
 
 @keyframes subir {
     from {
@@ -1616,8 +1620,13 @@ main:focus {
     }
 
     .avaliacao-respondida .avaliacao-estado::before,
-    .avaliacao-sugestao,
+    .avaliacao-sugestao {
+        animation: none;
+    }
+
+    /* VERSÃO 0: gamificação desativada.
     .avaliacao-estrelas .nova svg {
         animation: none;
     }
+    */
 }

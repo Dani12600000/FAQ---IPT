@@ -50,7 +50,8 @@
             </a>
             <div class="cabecalho-acoes">
                 {{-- VERSÃO 0: seletor "Ver respostas para" (tipo de pessoa) desativado a pedido do
-                     Dr. Joaquim Pombo. Para reativar, descomentar todos os blocos marcados com «VERSÃO 0».
+                     Dr. Joaquim Pombo. Para reativar, descomentar todos os blocos marcados com «VERSÃO 0»,
+                     exceto os da gamificação («VERSÃO 0: gamificação»).
                 <form class="tipo-pessoa" method="POST" action="{{ route('faq.tipo-pessoa') }}">
                     @csrf
                     <svg class="tipo-pessoa-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">

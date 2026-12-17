@@ -96,7 +96,7 @@ Rotas (o URL guarda o caminho por onde a pessoa chegou):
 - A página da pergunta tem `<link rel="canonical">` para `/p/{pergunta}`.
 - Breadcrumb em todas as páginas.
 - **"Também aparece em":** os outros caminhos onde a pergunta está.
-- **"Esta resposta foi útil?"** (sim/não) → grava em `avaliacoes`, sem contas e sem cookies de rastreio. Depois de um "Não", pergunta o que se pode melhorar (motivo e sugestão, opcionais). Estrelas por avaliar, contadas só no `localStorage` (pedido do Daniel a 15 dez 2026).
+- **"Esta resposta foi útil?"** (sim/não) → grava em `avaliacoes`, sem contas e sem cookies de rastreio. Depois de um "Não", pergunta o que se pode melhorar (motivo e sugestão, opcionais). A gamificação (estrelas por avaliar, contadas só no `localStorage`) está comentada na versão 0 (pedido do Daniel a 17 dez 2026): volta ligada à conta de cada pessoa, juntamente com as respostas por tipo de pessoa. Procurar `VERSÃO 0: gamificação`.
 - **Pesquisa global** em pergunta + resposta (texto sem HTML), com resultados enquanto se escreve (debounce). Cada pesquisa grava em `pesquisas` com o número de resultados.
 - Marcação **schema.org FAQPage** (JSON-LD) nas páginas de tema e de pergunta.
 - Acessível (teclado, leitor de ecrã, contraste) e responsivo.

@@ -4,9 +4,9 @@
     1. Sim ou Não (fica logo gravado).
     2. Só depois de um "Não": o que podemos melhorar (motivo e/ou sugestão, opcional).
 
-    Com JavaScript (public/js/avaliacao.js) tudo acontece sem recarregar a página e aparecem
-    ainda os confetes e os contributos da pessoa. Sem JavaScript, cada passo envia o
-    formulário e a página volta com o passo seguinte, a partir do que está na sessão.
+    Com JavaScript (public/js/avaliacao.js) tudo acontece sem recarregar a página. Sem
+    JavaScript, cada passo envia o formulário e a página volta com o passo seguinte, a partir
+    do que está na sessão.
 --}}
 @use('App\Enums\MotivoAvaliacao')
 @use('App\Models\Avaliacao')
@@ -17,14 +17,15 @@
     $completarUrl = $avaliada ? session('avaliacao.completar_url') : null;
     $mostrarAjuda = $avaliada && session('avaliacao.util') === false;
 
-    // Contributos da pessoa: a partir de quantas respostas avaliadas se ganha cada estrela.
-    // A contagem fica só no browser dela (ver avaliacao.js).
-    $niveis = [
-        ['a_partir_de' => 1, 'nome' => __('Primeira ajuda')],
-        ['a_partir_de' => 3, 'nome' => __('Olhar atento')],
-        ['a_partir_de' => 6, 'nome' => __('Grande ajuda')],
-        ['a_partir_de' => 10, 'nome' => __('Contributo de ouro')],
-    ];
+    // VERSÃO 0: gamificação desativada (ver o bloco das estrelas, mais abaixo).
+    // // Contributos da pessoa: a partir de quantas respostas avaliadas se ganha cada estrela.
+    // // A contagem fica só no browser dela (ver avaliacao.js).
+    // $niveis = [
+    //     ['a_partir_de' => 1, 'nome' => __('Primeira ajuda')],
+    //     ['a_partir_de' => 3, 'nome' => __('Olhar atento')],
+    //     ['a_partir_de' => 6, 'nome' => __('Grande ajuda')],
+    //     ['a_partir_de' => 10, 'nome' => __('Contributo de ouro')],
+    // ];
 
     // Ícone do polegar (desenho simples em SVG; o "Não" usa o mesmo, virado ao contrário).
     $polegar = '<svg class="avaliacao-icone" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
@@ -86,7 +87,10 @@
         </form>
     @endif
 
-    {{-- Só com JavaScript: estrelas ganhas por avaliar respostas. --}}
+    {{-- VERSÃO 0: gamificação (estrelas e confetes) desativada. Volta quando houver contas, ligada
+         à conta de cada pessoa, tal como as respostas por tipo de pessoa. Para reativar,
+         descomentar todos os blocos marcados com «VERSÃO 0: gamificação».
+         Só com JavaScript: estrelas ganhas por avaliar respostas.
     <div
         class="avaliacao-contributos"
         data-avaliacao-contributos
@@ -113,6 +117,7 @@
             <button type="button" data-avaliacao-apagar>{{ __('Apagar') }}</button>
         </p>
     </div>
+    --}}
 
     {{-- Só depois de um "Não". Com JavaScript, é o avaliacao.js que retira o hidden. --}}
     @if ($servico?->temContactos())
