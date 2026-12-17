@@ -8,6 +8,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View as ViewContract;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -24,6 +25,10 @@ class AppServiceProvider extends ServiceProvider
         // As rotas da documentação da API (/docs/api) são registadas em routes/web.php,
         // antes das rotas com caminho, que de outra forma as tapavam.
         Scramble::ignoreDefaultRoutes();
+
+        // Em Windows, o «php artisan serve» não diz ao servidor onde fica a pasta temporária. Sem isto,
+        // o PHP tenta usar C:\Windows e falha o envio de ficheiros (por exemplo, «Importar CSV»).
+        array_push(ServeCommand::$passthroughVariables, 'TMP', 'TEMP');
     }
 
     /**
