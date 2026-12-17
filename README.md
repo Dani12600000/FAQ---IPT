@@ -124,6 +124,8 @@ app/
   Http/Resources/               formato do JSON da API (API Resources)
   Services/PesquisaFaq.php      lógica da pesquisa, partilhada pelo site e pela API
   Services/PerguntasSemelhantes.php   perguntas parecidas com uma nova (no backoffice)
+  Services/ImportarPerguntas.php      importar perguntas de um CSV (no backoffice)
+  Services/LeitorCsv.php              ler um CSV: codificação e separador
   Filament/
     Resources/                  backoffice: um recurso por entidade (formulário, tabela, páginas)
     Widgets/                    painel de estatísticas do backoffice
@@ -263,6 +265,7 @@ Em `/admin` (Filament).
   - **Criar versão própria:** uma cópia da pergunta e da resposta, para alterar (ver abaixo);
   - **Retirar do meu serviço:** tira a pergunta dos temas do seu serviço. Para a voltar a pôr, usa-se "Adicionar pergunta" no tema.
 - **Perguntas parecidas:** ao criar uma pergunta, depois de escrever o texto aparece "Já existe uma pergunta parecida?" com as perguntas mais semelhantes de qualquer serviço (com o responsável, a percentagem e o início da resposta). Se uma delas for a mesma, escolhe-se e indica-se em que temas seus deve aparecer: não se cria uma pergunta nova, liga-se a existente, e a resposta continua a ser mantida pelo serviço responsável. Se a pergunta escolhida não tiver responsável, passa a ser do serviço do primeiro tema escolhido. Se não for, fica "Não, é uma pergunta nova". A comparação está em `App\Services\PerguntasSemelhantes`: compara as palavras da pergunta sem acentos, sem palavras vazias ("como", "posso"…) e pelas 5 primeiras letras (para "renovo" e "renovar" contarem como iguais). O limiar está em `PerguntasSemelhantes::LIMIAR`.
+- **Importar CSV:** na lista de Perguntas, o botão **"Importar CSV"** cria várias perguntas de uma vez. Ver [Importar perguntas de um CSV](#importar-perguntas-de-um-csv).
 - **Versão própria (ramo de uma pergunta):** se um serviço usa uma pergunta de outro e quer uma resposta diferente, carrega em **"Criar versão própria"** no botão "No meu serviço" da lista de Perguntas ou na tabela "Perguntas deste tema" de um tema seu (se o editor tiver vários serviços a usá-la, escolhe para qual é a cópia). A ação está em `App\Filament\Resources\Perguntas\Actions\CriarVersaoPropriaAction`. Fica uma cópia, do seu serviço, no lugar da original (na mesma posição) nos temas desse serviço. A original não muda para os outros. A cópia guarda de onde veio (`origem_id`) e a versão da original em que as duas eram iguais (`origem_versao`, a base comum). Na página de edição da cópia, o menu **"Versão própria"** permite:
   - **Comparar com a original:** a base comum, a original agora e a cópia, lado a lado;
   - **Trazer o texto da original** ou **Manter o meu texto**, quando a original mudou (o aviso no topo da página diz quando);
@@ -270,6 +273,28 @@ Em `/admin` (Filament).
 
   Ainda falta decidir com o Dr. Joaquim Pombo se esta funcionalidade fica, porque reintroduz respostas duplicadas. Com `FAQ_VERSAO_PROPRIA=false` no `.env` desaparecem do backoffice a ação de criar e o menu "Versão própria". As cópias que já existam continuam a aparecer no site como perguntas normais.
 - **Histórico de versões:** ao editar uma pergunta, a tabela "Histórico de versões" mostra cada versão (autor, data e nota), permite **Ver** o texto dessa versão e **Repor** uma versão antiga.
+
+### Importar perguntas de um CSV
+
+Cada linha do ficheiro tem uma pergunta, a resposta e o tema. O serviço e a categoria vêm do tema. Por exemplo:
+
+```
+Pergunta;Resposta;Tema
+Como renovo um empréstimo?;Resposta de exemplo: no portal da biblioteca.;Empréstimos
+```
+
+Depois de escolher o ficheiro, a janela mostra as colunas detetadas e o que vai acontecer a cada linha. Nada é gravado até carregar em **"Importar"**.
+
+- **Colunas:** são reconhecidas pelos títulos da primeira linha ("Pergunta", "Resposta", "Tema", "Serviço" e parecidos), por qualquer ordem. Sem títulos, são reconhecidas pelo conteúdo: os temas são os nomes que existem no FAQ, as perguntas acabam em "?" e as respostas são o texto mais comprido. As outras colunas não são usadas. Se faltar uma das três, a janela diz qual e não se importa nada.
+- **Coluna "Serviço":** opcional. Só é precisa quando dois serviços têm temas com o mesmo nome; sem ela, essas linhas ficam com um aviso.
+- **Linhas com problemas** (falta a pergunta, a resposta ou o tema, o tema não existe, o tema é de um serviço que o editor não gere...): aparecem com a explicação e não são importadas. As outras são. Não se criam temas.
+- **Perguntas novas** ficam como rascunho, no fim do tema, com o serviço do tema como responsável.
+- **Perguntas que já existem** (o mesmo texto, sem contar maiúsculas, acentos e pontuação) não são repetidas: passam a aparecer também no tema e a resposta atual não muda. Se já estiverem publicadas, aparecem logo no site nesse tema.
+- **A mesma pergunta em vários temas:** repete-se a linha com cada tema. Fica uma só pergunta.
+- **Formato:** separado por ponto e vírgula, vírgula, tabulação ou "|", em UTF-8, UTF-16 ou Windows-1252 (o do Excel em português). Uma resposta com o separador ou com mudanças de linha tem de estar entre aspas, como o Excel faz. O máximo é de 1000 perguntas e 2 MB por ficheiro.
+- **Respostas:** o texto simples passa a parágrafos. Também pode vir em HTML; o que for perigoso é retirado.
+
+O código está em `App\Services\ImportarPerguntas`. Não usa o `ImportAction` do Filament, porque este obriga a ter uma fila de trabalhos a correr no servidor e não mostra o que vai acontecer antes de gravar.
 
 ## API JSON
 
@@ -387,7 +412,7 @@ Quem passa o limite recebe o erro `429 Too Many Requests`.
 php artisan test
 ```
 
-Cobrem, entre outros: a validação da cadeia de URLs, a ordem, as categorias e os temas de cada serviço (incluindo a migração que os separou), a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, a versão em inglês (`IdiomaTest`), o "foi útil?" e as sugestões (no site, na API e no painel), o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, o painel e o conteúdo de exemplo.
+Cobrem, entre outros: a validação da cadeia de URLs, a ordem, as categorias e os temas de cada serviço (incluindo a migração que os separou), a pesquisa e o seu registo, a API (incluindo `tipo_pessoa`), as respostas por tipo de pessoa no site, no backoffice e na API, a versão em inglês (`IdiomaTest`), o "foi útil?" e as sugestões (no site, na API e no painel), o JSON-LD, as permissões do backoffice (incluindo por serviço), o histórico de versões, as versões próprias, as perguntas parecidas, a importação de CSV, o painel e o conteúdo de exemplo.
 
 Os testes correm numa base **SQLite em memória** (ver `phpunit.xml`): são rápidos e não tocam no MySQL. **Atenção:** o SQLite não se comporta exatamente como o MySQL:
 

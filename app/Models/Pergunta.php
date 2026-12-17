@@ -230,7 +230,7 @@ class Pergunta extends Model
     /**
      * O slug pedido ou, se já existir, o mesmo com -2, -3...
      */
-    private static function slugLivre(string $slug): string
+    public static function slugLivre(string $slug): string
     {
         $livre = $slug;
 
